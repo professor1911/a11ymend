@@ -1,0 +1,42 @@
+{
+  "name": "@a11ymend/report",
+  "version": "0.1.0",
+  "description": "Report writers for a11ymend scan results (JSON in v0.1; HTML/PDF planned).",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsup"
+  },
+  "keywords": [
+    "accessibility",
+    "a11y",
+    "wcag",
+    "report"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/professor1911/a11ymend.git",
+    "directory": "packages/report"
+  },
+  "bugs": {
+    "url": "https://github.com/professor1911/a11ymend/issues"
+  },
+  "homepage": "https://github.com/professor1911/a11ymend/tree/main/packages/report#readme",
+  "dependencies": {
+    "@a11ymend/core": "workspace:^"
+  }
+}
