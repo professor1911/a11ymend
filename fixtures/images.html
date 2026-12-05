@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Decorative and content images</title>
+  <style>body { font: 16px/1.5 system-ui, sans-serif; color: #1a1a1a; background: #fff; }</style>
+</head>
+<body>
+<main>
+  <h1>Our team</h1>
+  <!-- Decorative: real 1×1 GIF, no size attributes (natural size) -->
+  <img id="pixel" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+  <!-- Decorative: 1×1 spacer by attributes (file missing) -->
+  <img id="spacer" src="spacer.gif" width="1" height="1">
+  <!-- Decorative: horizontal rule image, 600×2 -->
+  <img id="border" src="border_top.gif" width="600" height="2">
+  <!-- Decorative: file name only (missing file, no size) -->
+  <img id="blank" src="images/blank_5x5.gif">
+  <!-- Content: a photo -->
+  <img id="photo" src="team-photo.jpg" width="300" height="200">
+  <!-- Content: tiny image but the only content of a link, so it names the link -->
+  <p><a href="/home"><img id="linked" src="spacer.gif" width="1" height="1"></a></p>
+</main>
+</body>
+</html>

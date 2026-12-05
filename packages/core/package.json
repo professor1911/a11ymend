@@ -1,0 +1,45 @@
+{
+  "name": "@a11ymend/core",
+  "version": "0.1.0",
+  "description": "Scan web pages for accessibility issues with Playwright and axe-core. Helps find issues; manual testing is still needed.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsup"
+  },
+  "keywords": [
+    "accessibility",
+    "a11y",
+    "wcag",
+    "axe-core",
+    "playwright",
+    "scanner"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/professor1911/a11ymend.git",
+    "directory": "packages/core"
+  },
+  "bugs": {
+    "url": "https://github.com/professor1911/a11ymend/issues"
+  },
+  "homepage": "https://github.com/professor1911/a11ymend/tree/main/packages/core#readme",
+  "dependencies": {
+    "axe-core": "^4.14.1",
+    "playwright": "^1.65.2"
+  }
+}
