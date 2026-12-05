@@ -2,6 +2,10 @@
 
 CLI that helps find and fix website accessibility issues.
 
+> **Not on npm yet: coming soon.** Until then, clone the repo and run `node packages/cli/dist/bin.js scan <url>`; see the [main README](https://github.com/professor1911/a11ymend#quick-start).
+
+Once published:
+
 ```bash
 npx playwright install chromium   # once
 npx a11ymend scan https://example.com --output a11y-report.json
