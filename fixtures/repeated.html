@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Repeated issues and a third-party widget</title>
+  <style>body { font: 16px/1.5 system-ui, sans-serif; color: #1a1a1a; background: #fff; }</style>
+</head>
+<body>
+<main>
+  <h1>Fares</h1>
+  <!-- One template, many rows: each row's aria-label leaves out its visible text (label-content-name-mismatch) -->
+  <table>
+    <thead><tr><th>Route</th><th>Distance</th><th>Fare</th></tr></thead>
+    <tbody>
+      <tr data-route="pune" tabindex="0" role="button" aria-label="Pune"><td>Pune</td><td>150 km</td><td>₹3,200</td></tr>
+      <tr data-route="nashik" tabindex="0" role="button" aria-label="Nashik"><td>Nashik</td><td>210 km</td><td>₹4,000</td></tr>
+      <tr data-route="surat" tabindex="0" role="button" aria-label="Surat"><td>Surat</td><td>280 km</td><td>₹5,100</td></tr>
+      <tr data-route="goa" tabindex="0" role="button" aria-label="Goa"><td>Goa</td><td>590 km</td><td>₹9,800</td></tr>
+    </tbody>
+  </table>
+  <!-- A different element with the same rule: should be its own group -->
+  <p><a class="brand" href="./" aria-label="Home">Acme Cabs</a></p>
+
+  <!-- Third-party widget markup (Leaflet-style controls): an unnamed link -->
+  <div class="leaflet-control-container">
+    <a class="leaflet-control-zoom-in" href="#"></a>
+  </div>
+</main>
+</body>
+</html>
