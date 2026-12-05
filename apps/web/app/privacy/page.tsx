@@ -44,6 +44,18 @@ export default function Privacy() {
         link.
       </p>
 
+      <h2>who processes it</h2>
+      <p>
+        the site runs on a hosting provider chosen by the operator (fly.io in the default setup), which stores the
+        database. scanned pages are loaded by our server, so the sites you scan see our server, not you.
+      </p>
+
+      <h2>contact</h2>
+      <p>
+        questions or deletion requests: <a href={`${config.sourceUrl}/issues`}>open an issue</a>. security problems:
+        report them privately via <a href={`${config.sourceUrl}/security`}>github security advisories</a>.
+      </p>
+
       <h2>error tracking</h2>
       <p>
         if enabled by the operator, errors are sent to sentry with the scan id and the step that failed (for example
