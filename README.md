@@ -14,18 +14,25 @@
 
 ## Quick start
 
+> **The npm package is coming soon.** Until then, clone the repo to run it locally, or use the [web demo](https://a11ymend.fly.dev).
+
+You need Node.js 22.18 or later and [pnpm](https://pnpm.io/installation).
+
 ```bash
-# One-time: install the headless browser Playwright uses
-npx playwright install chromium
+git clone https://github.com/professor1911/a11ymend.git
+cd a11ymend
+pnpm install
+pnpm browsers   # one-time: installs the Chromium that Playwright uses
+pnpm build
 
 # Scan a live site
-npx a11ymend scan https://example.com
+node packages/cli/dist/bin.js scan https://example.com
 
 # Scan a local file and save the full JSON report
-npx a11ymend scan ./dist/index.html --output a11y-report.json
+node packages/cli/dist/bin.js scan ./dist/index.html --output a11y-report.json
 ```
 
-Requires Node.js 20 or later.
+Once the package is published, this becomes `npx a11ymend scan <url>`, and the published packages will run on Node.js 20 or later.
 
 ## CLI
 
@@ -54,6 +61,8 @@ Issues are grouped by rule and fix type, with a breakdown by element pattern, so
 **Scope flags.** `--strict` adds axe-core best-practice rules. These aren't WCAG failures, but they often matter to users. `--ignore-third-party` leaves out a short built-in list of widget roots (`.leaflet-control-container`, `.gm-style`, `.mapboxgl-control-container`, `.maplibregl-control-container`, `.grecaptcha-badge`). Add your own with `--exclude "#chat-widget"`. Excluded parts of the page still affect your users, and every report records what was excluded.
 
 ## Library
+
+The packages aren't on npm yet. From a clone, import them inside this workspace; after publishing, install `@a11ymend/core` and `@a11ymend/report` as usual.
 
 ```ts
 import { scan } from "@a11ymend/core";

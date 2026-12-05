@@ -66,9 +66,9 @@ export default async function Home({ searchParams }: Props) {
 
       <section>
         <h2>Run it yourself</h2>
-        <pre className="wrap-code">
-          <code>npx a11ymend scan https://example.com</code>
-        </pre>
+        <p>
+          <a href={config.sourceUrl}>Clone the repo</a> to run it locally; npm package coming soon.
+        </p>
       </section>
     </>
   );
