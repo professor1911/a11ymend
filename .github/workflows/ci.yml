@@ -82,7 +82,9 @@ jobs:
     name: Web demo accessibility check
     runs-on: ubuntu-latest
     env:
-      DATABASE_PATH: ${{ runner.temp }}/ci.db
+      # Job-level env can't use the runner context. Relative to apps/web,
+      # where both the seed script and next start run.
+      DATABASE_PATH: ./data/ci.db
       ADMIN_PASSWORD: ci-only-password
       ADMIN_ALLOW_HTTP: "1"
       CLIENT_IP_HEADER: none
