@@ -44,8 +44,9 @@ jobs:
         run: pnpm exec playwright install-deps chromium
 
       - run: pnpm lint
-      - run: pnpm typecheck
+      # Build first: apps/web type-checks against the packages' emitted .d.ts files.
       - run: pnpm build
+      - run: pnpm typecheck
       - run: pnpm test
 
   # Dev tooling needs Node 22+, but the published packages support Node 20.
