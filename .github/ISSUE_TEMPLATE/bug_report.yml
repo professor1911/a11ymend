@@ -1,0 +1,44 @@
+name: Bug report
+description: Something in a11ymend doesn't work as documented (CLI, library or web demo).
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. If a scan flagged something that isn't a real
+        problem, or missed one, use the **Wrong scan result** form instead.
+        Security problems: please report them privately (see SECURITY.md), not here.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did it happen?
+      options:
+        - CLI (npx a11ymend)
+        - Library (@a11ymend/core or @a11ymend/report)
+        - Web demo (a11ymend.fly.dev)
+        - Docs
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How can we reproduce it?
+      description: The command you ran or the URL you scanned, and any output or error message.
+      render: shell
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `npx a11ymend --version`, or "web demo".
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      description: Operating system and Node.js version (`node --version`).

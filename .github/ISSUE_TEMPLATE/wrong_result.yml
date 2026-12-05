@@ -1,0 +1,46 @@
+name: Wrong scan result
+description: A scan reported an issue that isn't real (false positive), missed a real one, or suggested the wrong fix.
+labels: ["wrong result"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        These reports make the rules better. Most checks come from axe-core: if the problem is in
+        an axe-core rule itself, we'll pass it on to them.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of wrong result?
+      options:
+        - Reported an issue that isn't real (false positive)
+        - Missed a real issue (false negative)
+        - Wrong fix suggestion (for example decorative vs. needs alt text)
+    validations:
+      required: true
+  - type: input
+    id: rule
+    attributes:
+      label: Rule
+      description: The rule id from the report, for example `image-alt` or `color-contrast`.
+    validations:
+      required: true
+  - type: textarea
+    id: element
+    attributes:
+      label: The element
+      description: The selector and HTML snippet from the report, or a minimal HTML example. Please don't paste private data.
+      render: html
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why is the result wrong?
+      description: What you expected instead, and how you checked (for example with a screen reader or keyboard).
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Public URL (optional)
+      description: Only if the page is public.

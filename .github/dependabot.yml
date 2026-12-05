@@ -1,0 +1,28 @@
+# Keeps dependencies and CI actions up to date with weekly, grouped pull requests.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      # Pinned on purpose: tsup's type build needs the TypeScript 6 compiler API.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      # commander 15 drops Node 20, which the CLI still supports.
+      - dependency-name: commander
+        update-types: ["version-update:semver-major"]
+      # The Playwright version must match the Docker image tag; bump both together by hand.
+      - dependency-name: playwright
+      - dependency-name: playwright-core
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

@@ -1,8 +1,14 @@
 # a11ymend
 
+[![CI](https://github.com/professor1911/a11ymend/actions/workflows/ci.yml/badge.svg)](https://github.com/professor1911/a11ymend/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-2.0-4baaaa.svg)](CODE_OF_CONDUCT.md)
+
 **Helps find and fix website accessibility issues.** An open-source TypeScript library and CLI that scans pages with [axe-core](https://github.com/dequelabs/axe-core) in a real browser and outputs structured results. It is built so that AI-generated code fixes and proof-of-work reports can be added on top.
 
 > **Important:** Automated tools catch only part of WCAG issues. a11ymend does not certify compliance or protect against legal claims. Manual testing, including with screen readers and keyboard-only navigation, is still needed.
+
+**Try it online:** [a11ymend.fly.dev](https://a11ymend.fly.dev). Paste a public URL and get grouped results, no install needed.
 
 **Status:** v0.1 covers scanning, JSON reports and the CLI. AI fixes, HTML/PDF reports and the GitHub Action are on the [roadmap](#roadmap).
 
@@ -85,7 +91,7 @@ await browser.close();
 
 ## Web demo
 
-[apps/web](apps/web) is a small hosted page where people can scan one public URL without installing anything. It has SSRF protection, rate limits, 30-day retention and an admin view. See its README for deploying to Fly.io or Cloud Run.
+[apps/web](apps/web) runs at [a11ymend.fly.dev](https://a11ymend.fly.dev): a small hosted page where people can scan one public URL without installing anything. It has SSRF protection, rate limits, 30-day retention and an admin view. See its README for deploying to Fly.io or Cloud Run.
 
 ## Packages
 
@@ -104,7 +110,22 @@ await browser.close();
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+Contributions of every size are welcome: bug reports, wrong-result reports, docs, rules and code.
+
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) to set up the project. Setup takes a few minutes.
+- Look for issues labelled [good first issue](https://github.com/professor1911/a11ymend/labels/good%20first%20issue) or [help wanted](https://github.com/professor1911/a11ymend/labels/help%20wanted).
+- A scan got something wrong? [Report a wrong result](https://github.com/professor1911/a11ymend/issues/new?template=wrong_result.yml). These reports improve the rules the most.
+- Questions and ideas go in [Discussions](https://github.com/professor1911/a11ymend/discussions).
+
+Everyone taking part is expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Security
+
+Please report security problems privately, as described in [SECURITY.md](SECURITY.md), not in public issues.
+
+## Accessibility of this project
+
+A tool that checks accessibility should be accessible itself. The web demo is scanned with `a11ymend --strict` in CI on every pull request and must report no issues. Its text uses Atkinson Hyperlegible, a typeface designed for low-vision readers. If anything in the CLI output, the docs or the web demo is hard to use with a screen reader, keyboard or zoom, please [open an issue](https://github.com/professor1911/a11ymend/issues/new?template=bug_report.yml). We treat it as a bug.
 
 ## License
 
