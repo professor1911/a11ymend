@@ -1,0 +1,30 @@
+{
+  "name": "a11ymend-monorepo",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.5.1",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "pnpm -r --filter \"./packages/*\" build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p apps/web/tsconfig.json --noEmit",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "browsers": "playwright install chromium",
+    "changeset": "changeset",
+    "release": "pnpm build && changeset publish",
+    "build:web": "pnpm --filter @a11ymend/web build"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "@changesets/cli": "^3.1.0",
+    "@types/node": "^20.19.43",
+    "playwright": "^1.65.2",
+    "tsup": "^9.0.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

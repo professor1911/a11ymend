@@ -1,0 +1,18 @@
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store
+# scan output
+report.json
+a11y-report*.json
+a11ymend-report*.json
+*.report.json
+# secrets and local settings
+.env
+.env.*
+!.env.example
+.vscode/
+
+# security audit notes: list weaknesses, never commit
+AUDIT.md
