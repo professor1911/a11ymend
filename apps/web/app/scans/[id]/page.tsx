@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { loadCore } from "../../../lib/core";
 import { FIX_LABEL, hostOf, IMPACT_ORDER, isUrgent, plural, seconds, utc } from "../../../lib/format";
+import { trustedHelpUrl } from "../../../lib/safe-url";
 import { getScanView, type ScanView } from "../../../lib/service";
 import { wcagName, wcagUrl } from "../../../lib/wcag";
 import { Bracketed, Rule } from "../../ui";
@@ -178,9 +179,11 @@ function Group({ id, group, issues }: { id: string; group: IssueGroup; issues: I
             ))}
           </p>
         )}
-        <p>
-          rule docs: <a href={group.helpUrl}>{group.ruleId} on deque university</a>
-        </p>
+        {trustedHelpUrl(group.helpUrl) && (
+          <p>
+            rule docs: <a href={trustedHelpUrl(group.helpUrl) as string}>{group.ruleId} on deque university</a>
+          </p>
+        )}
         {group.suggestion && (
           <p>
             fix: <code>{group.suggestion}</code>
