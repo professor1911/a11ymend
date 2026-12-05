@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-labelledby="t">
+  <title id="t">a11ymend</title>
+  <style>
+    .bar { fill: #1f2328 }
+    .tick { stroke: #116329 }
+    @media (prefers-color-scheme: dark) {
+      .bar { fill: #c9d1d9 }
+      .tick { stroke: #7ee787 }
+    }
+  </style>
+  <rect class="bar" x="3" y="4" width="3" height="16"/>
+  <rect class="bar" x="9" y="4" width="3" height="16"/>
+  <path class="tick" d="M14.5 12.5 L17.5 15.5 L22 8.5" fill="none" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/>
+</svg>
