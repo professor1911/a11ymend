@@ -71,13 +71,13 @@ export default function Admin() {
                 {utc(s.createdAt)} · <a href={`/scans/${s.id}`}>{hostOf(s.url)}</a> · step: {s.errorStep} · code:{" "}
                 {s.errorCode}
               </p>
-              <pre>
+              <pre className="wrap-code">
                 <code>{s.errorMessage}</code>
               </pre>
               {s.errorStack && (
                 <details>
                   <summary>Stack trace</summary>
-                  <pre>
+                  <pre className="wrap-code">
                     <code>{s.errorStack}</code>
                   </pre>
                 </details>
