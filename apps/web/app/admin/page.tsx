@@ -4,7 +4,7 @@ import { hostOf, seconds, utc } from "../../lib/format";
 import { app } from "../../lib/service";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "admin", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Admin", robots: { index: false, follow: false } };
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -21,13 +21,13 @@ export default function Admin() {
 
   return (
     <>
-      <h1>admin</h1>
+      <h1>Admin</h1>
       <p>
-        last 24h: {day.total} scans · {day.done} done · {day.failed} failed · queue: {q.running} running, {q.waiting}/
-        {q.maxWaiting} waiting
+        Last 24 hours: {day.total} scans · {day.done} done · {day.failed} failed · queue: {q.running} running,{" "}
+        {q.waiting}/{q.maxWaiting} waiting
       </p>
 
-      <h2>recent scans</h2>
+      <h2>Recent scans</h2>
       <div className="table-wrap">
         <table>
           <thead>
@@ -58,11 +58,11 @@ export default function Admin() {
           </tbody>
         </table>
       </div>
-      {recent.length === 0 && <p>no scans yet.</p>}
+      {recent.length === 0 && <p>No scans yet.</p>}
 
-      <h2>failures</h2>
+      <h2>Failures</h2>
       {failures.length === 0 ? (
-        <p>no failures.</p>
+        <p>No failures.</p>
       ) : (
         <ol className="issue-list">
           {failures.map((s) => (
@@ -71,13 +71,13 @@ export default function Admin() {
                 {utc(s.createdAt)} · <a href={`/scans/${s.id}`}>{hostOf(s.url)}</a> · step: {s.errorStep} · code:{" "}
                 {s.errorCode}
               </p>
-              <pre>
+              <pre className="wrap-code">
                 <code>{s.errorMessage}</code>
               </pre>
               {s.errorStack && (
                 <details>
-                  <summary>stack trace</summary>
-                  <pre>
+                  <summary>Stack trace</summary>
+                  <pre className="wrap-code">
                     <code>{s.errorStack}</code>
                   </pre>
                 </details>
@@ -87,9 +87,9 @@ export default function Admin() {
         </ol>
       )}
 
-      <h2>top rules, last {config.retentionDays} days</h2>
+      <h2>Top rules, last {config.retentionDays} days</h2>
       {rules.length === 0 ? (
-        <p>no finished scans yet.</p>
+        <p>No finished scans yet.</p>
       ) : (
         <div className="table-wrap">
           <table>
@@ -117,9 +117,9 @@ export default function Admin() {
         </div>
       )}
 
-      <h2>wrong-result reports</h2>
+      <h2>Wrong-result reports</h2>
       {reports.length === 0 ? (
-        <p>no reports yet.</p>
+        <p>No reports yet.</p>
       ) : (
         <ol className="issue-list">
           {reports.map((r) => (
@@ -128,7 +128,7 @@ export default function Admin() {
                 {utc(r.createdAt)} · <a href={`/scans/${r.scanId}`}>{hostOf(r.url)}</a> · rule: {r.ruleId} ·
                 fingerprint: <code>{r.fingerprint}</code>
               </p>
-              <p>{r.comment ? `comment: ${r.comment}` : "no comment"}</p>
+              <p>{r.comment ? `Comment: ${r.comment}` : "No comment"}</p>
             </li>
           ))}
         </ol>

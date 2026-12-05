@@ -50,14 +50,14 @@ export function StatusWatcher({ id, status, position }: { id: string; status: st
   if (gaveUp) {
     return (
       <p>
-        stopped checking. <a href={`/scans/${id}`}>reload this page</a> to see the latest status.
+        Stopped checking. <a href={`/scans/${id}`}>Reload this page</a> to see the latest status.
       </p>
     );
   }
   return (
     <noscript>
       <p>
-        javascript is off: <a href={`/scans/${id}`}>reload this page</a> to check again.
+        JavaScript is off. <a href={`/scans/${id}`}>Reload this page</a> to check again.
       </p>
     </noscript>
   );

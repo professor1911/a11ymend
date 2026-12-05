@@ -3,43 +3,73 @@ import { ScanForm } from "./scan-form";
 
 export const dynamic = "force-dynamic";
 
-export default function Home() {
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
+
+/** Fixed messages per error code: nothing from the query string is shown as-is except the URL in the input. */
+function errorMessage(code: string, retry: string): string | null {
+  switch (code) {
+    case "":
+      return null;
+    case "invalid_url":
+      return "That doesn't look like a valid web address. Use a full URL, like https://example.com.";
+    case "blocked_target":
+      return "That address can't be scanned. Only public pages on ports 80 and 443 are allowed.";
+    case "dns_failed":
+      return "We couldn't find that site. Check the address and try again.";
+    case "rate_limited": {
+      const minutes = /^\d{1,3}$/.test(retry) ? Number(retry) : null;
+      return `You've reached ${config.scansPerHour} scans this hour.${minutes ? ` Try again in ${minutes} min.` : ""}`;
+    }
+    case "queue_full":
+      return "Too many scans are waiting right now. Please try again in a minute.";
+    default:
+      return "Something went wrong on our side. Please try again.";
+  }
+}
+
+export default async function Home({ searchParams }: Props) {
+  const params = await searchParams;
+  const error = errorMessage(first(params.error), first(params.retry));
+  const url = first(params.url).slice(0, 2048);
+
   return (
     <>
-      <h1>a11ymend web</h1>
-      <p>
-        scan one public web page for accessibility issues. runs axe-core in headless chromium, groups the results by
-        fix.
-      </p>
+      <section className="intro">
+        {/* One main heading for screen-reader navigation; the visible page starts with the sentence below. */}
+        <h1 className="visually-hidden">a11ymend</h1>
+        <p className="lead">
+          Paste a public URL. a11ymend loads it, runs axe-core, and groups the issues by how to fix them.
+        </p>
+        <ScanForm defaultUrl={url} error={error} />
+      </section>
 
-      <ScanForm />
+      <section className="split">
+        <div>
+          <h2>What it checks</h2>
+          <ul>
+            <li>WCAG 2.0–2.2 level A and AA rules, in a real browser</li>
+            <li>The selector and HTML of every element with an issue</li>
+            <li>Images that look decorative, where the fix is alt=""</li>
+          </ul>
+        </div>
+        <div>
+          <h2>What it doesn't</h2>
+          <ul>
+            <li>Prove compliance. Automated checks catch only part of WCAG</li>
+            <li>Test logged-in pages or other pages of the site</li>
+            <li>Replace testing with a keyboard and a screen reader</li>
+          </ul>
+        </div>
+      </section>
 
-      <p id="url-help">
-        public http(s) pages only · ports 80 and 443 · {config.scansPerHour} scans per hour · results kept{" "}
-        {config.retentionDays} days. e.g. <code>https://example.com/contact</code>
-      </p>
-
-      <h2>what it does</h2>
-      <ul>
-        <li>loads the page in headless chromium and runs axe-core (wcag 2.0–2.2, levels a and aa)</li>
-        <li>groups issues by rule and fix type, with the selector and html of each element</li>
-        <li>marks images that look decorative (spacers, borders) where the fix is alt=""</li>
-        <li>lists items axe can't decide on their own under "needs manual review"</li>
-      </ul>
-
-      <h2>what it doesn't</h2>
-      <ul>
-        <li>prove compliance. automated checks catch only part of wcag issues</li>
-        <li>test logged-in pages, other pages of the site, or how the page works with a keyboard</li>
-      </ul>
-
-      <h2>run it yourself</h2>
-      <pre>
-        <code>npx a11ymend scan https://example.com --output report.json</code>
-      </pre>
-      <p>
-        free and open source (mit): <a href={config.sourceUrl}>{config.sourceUrl.replace("https://", "")}</a>
-      </p>
+      <section>
+        <h2>Run it yourself</h2>
+        <pre className="wrap-code">
+          <code>npx a11ymend scan https://example.com</code>
+        </pre>
+      </section>
     </>
   );
 }
