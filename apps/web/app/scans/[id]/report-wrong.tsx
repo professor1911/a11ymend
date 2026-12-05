@@ -2,11 +2,10 @@
 
 import { useActionState, useId, useState } from "react";
 import { type FeedbackState, reportWrongResult } from "../../actions";
-import { Bracketed } from "../../ui";
 
 const initial: FeedbackState = { status: "idle", message: "" };
 
-/** "report wrong result": a button that opens a small form with an optional comment. */
+/** "Report wrong result": a quiet text button that opens a small form with an optional comment. */
 export function ReportWrong({ scanId, fingerprint, ruleId }: { scanId: string; fingerprint: string; ruleId: string }) {
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState(reportWrongResult, initial);
@@ -15,7 +14,7 @@ export function ReportWrong({ scanId, fingerprint, ruleId }: { scanId: string; f
 
   if (state.status === "saved") {
     return (
-      <p className="feedback ok" role="status">
+      <p className="note" role="status">
         {state.message}
       </p>
     );
@@ -23,24 +22,28 @@ export function ReportWrong({ scanId, fingerprint, ruleId }: { scanId: string; f
 
   return (
     <div className="feedback">
-      <button type="button" aria-expanded={open} aria-controls={formId} onClick={() => setOpen((o) => !o)}>
-        <Bracketed>report wrong result</Bracketed>
+      <button
+        type="button"
+        className="text-button"
+        aria-expanded={open}
+        aria-controls={formId}
+        onClick={() => setOpen((o) => !o)}
+      >
+        Report wrong result
       </button>
       <form id={formId} action={action} hidden={!open}>
         <input type="hidden" name="scanId" value={scanId} />
         <input type="hidden" name="fingerprint" value={fingerprint} />
         <input type="hidden" name="ruleId" value={ruleId} />
-        <label htmlFor={commentId}>what's wrong? (optional, max 1000 characters)</label>
+        <label htmlFor={commentId}>What's wrong? (optional)</label>
         <textarea id={commentId} name="comment" rows={3} maxLength={1000} />
-        <p>
-          saves the rule, the element fingerprint, the page url and your comment.{" "}
-          <button type="submit" disabled={pending}>
-            <Bracketed>{pending ? "sending…" : "send"}</Bracketed>
-          </button>
-        </p>
+        <p className="note">Saves the rule, the element fingerprint, the page URL and your comment.</p>
+        <button type="submit" className="secondary" disabled={pending}>
+          {pending ? "Sending…" : "Send report"}
+        </button>
       </form>
-      <p role="status" className={state.status === "error" ? "alert" : undefined}>
-        {state.status === "error" ? `error: ${state.message}` : ""}
+      <p role="status" className={state.status === "error" ? "form-error" : undefined}>
+        {state.status === "error" ? state.message : ""}
       </p>
     </div>
   );

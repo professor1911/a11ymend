@@ -112,4 +112,4 @@ The image is based on `mcr.microsoft.com/playwright`. Its tag must match the `pl
 
 ## Design rules
 
-Terminal look: monospace only (system fonts), four colours per theme, no gradients, shadows, rounded cards, icons or animation. Every text colour passes WCAG AA, and [test/contrast.test.ts](test/contrast.test.ts) enforces it. Before merging, CI scans every page of this app with `a11ymend scan --strict --fail-on minor`.
+Minimal and quiet: mobile-first, four colours per theme, and no gradients, shadows, rounded cards, icons or animation. Text uses Atkinson Hyperlegible Next and code uses Atkinson Hyperlegible Mono. Both are from the Braille Institute, designed so similar characters (I/l/1, O/0) stay distinct for low-vision readers. They're self-hosted from npm (SIL OFL licence), so pages make no third-party requests. Every text colour passes WCAG AA, and [test/contrast.test.ts](test/contrast.test.ts) enforces it. Before merging, CI scans every page of this app with `a11ymend scan --strict --fail-on minor`.

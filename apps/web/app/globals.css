@@ -1,7 +1,11 @@
 /*
- * a11ymend web: one stylesheet, terminal look.
- * Four colours per theme. Every text colour passes WCAG AA (4.5:1) on --bg;
- * test/contrast.test.ts checks this file.
+ * a11ymend web: one stylesheet, mobile-first, minimal.
+ *
+ * Palette: four colours per theme (bg, fg, accent, alert), unchanged. Two derived
+ * shades are mixed from fg and bg, not new hues: --muted for small notes (still
+ * at least 4.5:1, checked by test/contrast.test.ts) and --line for thin borders.
+ * fg: almost everything. accent: links, focus outline, the Scan button.
+ * alert: critical and serious counts only.
  */
 
 :root {
@@ -9,6 +13,22 @@
   --fg: #c9d1d9;
   --accent: #7ee787;
   --alert: #ffa198;
+  --muted: color-mix(in srgb, var(--fg) 78%, var(--bg));
+  --line: color-mix(in srgb, var(--fg) 28%, var(--bg));
+
+  /* Atkinson Hyperlegible Next and Mono (self-hosted, see layout.tsx), system fonts as fallback */
+  --sans: "Atkinson Hyperlegible Next Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "Atkinson Hyperlegible Mono Variable", ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* the only spacing values */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 16px;
+  --s4: 24px;
+  --s5: 40px;
+  --s6: 64px;
+
+  --gutter: 20px;
   color-scheme: dark;
 }
 
@@ -22,6 +42,8 @@
   }
 }
 
+/* ---------- base ---------- */
+
 *,
 *::before,
 *::after {
@@ -29,116 +51,135 @@
 }
 
 html {
-  background: var(--bg);
-  color: var(--fg);
-  font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
-  font-size: 100%;
-  line-height: 1.6;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
-  padding: 2ch 3ch 4ch;
-  max-width: 80ch;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: 1.6;
+  overflow-wrap: break-word;
 }
 
-/* ---------- text ---------- */
+.wrap {
+  max-width: calc(680px + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
 
 h1,
 h2,
 h3 {
-  font-size: 1rem;
-  font-weight: bold;
-  line-height: 1.6;
-  margin: 1.6em 0 0.4em;
+  line-height: 1.25;
+  font-weight: 600;
+  margin: 0 0 var(--s3);
 }
 
 h1 {
-  margin-top: 0.8em;
+  font-size: clamp(1.5rem, 1.2rem + 1.2vw, 1.75rem);
+  letter-spacing: -0.01em;
 }
 
-h2::before {
-  content: "## " / "";
-}
-
-h3::before {
-  content: "### " / "";
+h2 {
+  font-size: 1.125rem;
 }
 
 p,
 ul,
 ol,
-dl,
-pre,
-table {
-  margin: 0 0 1em;
+pre {
+  margin: 0 0 var(--s3);
+}
+
+p,
+li {
+  max-width: 68ch;
 }
 
 ul,
 ol {
-  padding-left: 2ch;
+  padding-left: var(--s4);
 }
 
-ul {
-  list-style: none;
+li + li {
+  margin-top: var(--s1);
 }
 
-ul > li::before {
-  content: "- " / "";
-  margin-left: -2ch;
+main > section,
+main > .result-head,
+main > .counts {
+  margin-bottom: var(--s5);
 }
 
 a {
   color: var(--accent);
-  text-decoration: underline;
+  text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
 }
 
-code,
-pre,
-kbd,
-samp,
-input,
-textarea,
-button {
-  font-family: inherit;
-  font-size: 1em;
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
-pre {
-  border: 1px solid var(--fg);
-  padding: 0.5em 1ch;
-  overflow-x: auto;
-  white-space: pre-wrap;
+/* ---------- monospace: URL input, code, selectors, snippets, counts ---------- */
+
+code,
+pre,
+input[type="url"],
+.num {
+  font-family: var(--mono);
+}
+
+code {
+  font-size: 0.875em;
   overflow-wrap: anywhere;
 }
 
-.prompt,
-.ok {
-  color: var(--accent);
+pre {
+  border: 1px solid var(--line);
+  padding: var(--s2) var(--s3);
+  overflow-x: auto;
+  white-space: pre;
+  max-width: 100%;
+  font-size: 0.875rem;
+  line-height: 1.5;
 }
 
-.alert {
+pre code {
+  font-size: inherit;
+  overflow-wrap: normal;
+}
+
+/* ---------- small text ---------- */
+
+.note,
+.eyebrow,
+.meta,
+.site-footer {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.lead {
+  font-size: 1.0625rem;
+}
+
+.urgent {
   color: var(--alert);
 }
 
-.rule {
-  overflow: hidden;
-  white-space: nowrap;
-  margin: 1em 0;
-  user-select: none;
+.form-error {
+  color: var(--alert);
 }
 
-.rule::before {
-  content: "────────────────────────────────────────────────────────────────────────────────" / "";
-}
+/* ---------- header and footer ---------- */
 
-.status {
-  font-weight: bold;
-}
-
+/* Hidden on screen, still read by screen readers */
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -151,171 +192,321 @@ pre {
   border: 0;
 }
 
-/* ---------- header / footer ---------- */
-
 .skip {
   position: absolute;
-  left: -999ch;
+  left: -9999px;
 }
 
 .skip:focus {
   position: static;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: var(--s2) var(--gutter);
 }
 
-.site-nav {
+.site-header {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 3ch;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--s4);
+  padding: var(--s3) 0;
+  margin-bottom: var(--s5);
 }
 
-.site-nav .home {
-  font-weight: bold;
+/* 44px tap targets for header links */
+.site-header a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
-footer {
-  margin-top: 3em;
+.logo {
+  gap: 10px;
+  color: var(--fg);
+  font-weight: 600;
+  font-size: 1.0625rem;
+  text-decoration: none;
 }
 
-/* ---------- controls ---------- */
-
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.logo-mark {
+  flex: none;
 }
 
-button {
-  color: var(--accent);
-  background: none;
-  border: 0;
+.logo-tick {
+  stroke: var(--accent);
+}
+
+.site-header ul {
+  display: flex;
+  gap: var(--s4);
+  list-style: none;
+  margin: 0;
   padding: 0;
-  cursor: pointer;
+}
+
+.site-header li {
+  margin: 0;
+}
+
+.site-footer {
+  margin-top: var(--s6);
+  padding-bottom: var(--s5);
+}
+
+.site-footer p {
+  margin-bottom: var(--s2);
+}
+
+.site-footer a,
+.meta a,
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* Nav: quiet text links; underline on hover and focus */
+.nav-link {
+  color: var(--fg);
+  text-decoration: none;
+}
+
+.nav-link:hover,
+.nav-link:focus-visible {
   text-decoration: underline;
+  text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
 }
 
-button:disabled {
-  cursor: wait;
+/* ---------- scan form (mobile: stacked) ---------- */
+
+.intro {
+  margin-bottom: var(--s6);
 }
 
-.scan-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.5em 1ch;
+.intro .lead {
+  margin-bottom: var(--s4);
+}
+
+.scan-form label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: var(--s2);
+}
+
+.scan-row {
+  display: grid;
+  gap: var(--s2);
+  margin-bottom: var(--s2);
 }
 
 input,
-textarea {
-  color: var(--fg);
-  background: var(--bg);
-  border: 0;
-  border-bottom: 1px solid var(--fg);
-  border-radius: 0;
-  padding: 0.1em 0;
-  caret-color: var(--accent);
-  caret-shape: block;
-  caret-animation: manual;
+textarea,
+button {
+  font: inherit;
+  color: inherit;
 }
 
+input[type="url"],
 textarea {
-  display: block;
   width: 100%;
-  border: 1px solid var(--fg);
-  padding: 0.5em 1ch;
+  min-height: 48px;
+  padding: var(--s2) var(--s3);
+  background: var(--bg);
+  border: 1px solid var(--muted);
+  border-radius: 0;
+  font-size: 1rem;
 }
 
-.scan-form input {
-  flex: 1 1 30ch;
-  min-width: 0;
+input[type="url"]::placeholder {
+  color: var(--muted);
+  opacity: 1;
 }
 
 input[aria-invalid="true"] {
-  border-bottom-color: var(--alert);
+  border-color: var(--alert);
+}
+
+.scan-form button {
+  min-height: 48px;
+  padding: 0 var(--s4);
+  background: var(--accent);
+  color: var(--bg);
+  border: 1px solid var(--accent);
+  border-radius: 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.scan-form .form-error {
+  margin-bottom: var(--s2);
+}
+
+/* quiet buttons inside results */
+.text-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: 44px;
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+  font-size: 0.875rem;
+}
+
+.secondary {
+  min-height: 44px;
+  padding: 0 var(--s3);
+  background: none;
+  border: 1px solid var(--muted);
+  border-radius: 0;
+  cursor: pointer;
+}
+
+/* ---------- home ---------- */
+
+.split > div + div {
+  margin-top: var(--s4);
 }
 
 /* ---------- results ---------- */
 
-.counts {
-  display: grid;
-  grid-template-columns: max-content max-content;
-  gap: 0 2ch;
+.result-head .eyebrow {
+  margin-bottom: var(--s1);
 }
 
-.counts dt,
-.counts dd {
-  margin: 0;
+.result-url {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.counts dd {
-  text-align: right;
+.status {
+  margin-bottom: var(--s1);
 }
 
-details {
-  margin: 0 0 0.6em;
+.counts .num {
+  font-size: 0.9375rem;
 }
 
-details > summary {
-  list-style: none;
+.groups {
+  border-top: 1px solid var(--line);
+}
+
+.group {
+  border-bottom: 1px solid var(--line);
+}
+
+.group > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 48px;
+  padding: var(--s2) 0;
   cursor: pointer;
+  list-style: none;
 }
 
-details > summary::-webkit-details-marker {
+.group > summary::-webkit-details-marker {
   display: none;
 }
 
-details > summary::before {
-  content: "▸ " / "";
+/* simple chevron, drawn with borders */
+.group > summary::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-right: var(--s1);
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
 }
 
-details[open] > summary::before {
-  content: "▾ " / "";
+.group[open] > summary::after {
+  transform: rotate(-135deg) translateY(-2px);
+}
+
+.group-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.group-title .rule {
+  font-weight: 600;
+}
+
+.group-title .fix {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.group > summary .num {
+  flex: none;
 }
 
 .group-body {
-  padding-left: 2ch;
-  margin-top: 0.4em;
+  padding: var(--s1) 0 var(--s4);
+  min-width: 0;
 }
 
-.issue {
-  margin: 0 0 1.2em;
-}
-
-.issue-list {
+.elements {
   list-style: none;
-  padding-left: 0;
+  padding: 0;
+  margin: 0;
 }
 
-.issue-list > li::before {
-  content: none;
+.elements > li {
+  max-width: none;
+  margin-top: var(--s4);
 }
 
-.feedback {
-  margin-top: 0.4em;
+.selector {
+  display: block;
+  margin-bottom: var(--s2);
 }
 
 .feedback form {
-  margin-top: 0.4em;
+  margin-top: var(--s2);
 }
 
-/* ---------- tables (admin) ---------- */
+.feedback label {
+  display: block;
+  margin-bottom: var(--s1);
+}
+
+.feedback textarea {
+  margin-bottom: var(--s2);
+}
+
+.feedback p[role="status"]:empty {
+  display: none;
+}
+
+/* ---------- admin ---------- */
 
 .table-wrap {
   overflow-x: auto;
+  margin-bottom: var(--s4);
 }
 
 table {
   border-collapse: collapse;
+  font-size: 0.875rem;
 }
 
 th,
 td {
   text-align: left;
   vertical-align: top;
-  padding: 0 2ch 0.2em 0;
-}
-
-th {
-  border-bottom: 1px solid var(--fg);
+  padding: var(--s1) var(--s3) var(--s1) 0;
+  border-bottom: 1px solid var(--line);
 }
 
 td.num,
@@ -323,7 +514,74 @@ th.num {
   text-align: right;
 }
 
-/* No animation anywhere; this guards against any added later (and against browser defaults). */
+.issue-list {
+  list-style: none;
+  padding: 0;
+}
+
+.issue {
+  margin-bottom: var(--s4);
+}
+
+/* ---------- tablet: 640px and up ---------- */
+
+@media (min-width: 640px) {
+  :root {
+    --gutter: 32px;
+  }
+
+  .scan-row {
+    display: flex;
+  }
+
+  .scan-row input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .scan-form button {
+    flex: none;
+  }
+
+  .group-title {
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--s3);
+  }
+
+  .group-title .rule {
+    flex: none;
+  }
+}
+
+/* ---------- desktop: over 1024px ---------- */
+
+@media (min-width: 1025px) {
+  :root {
+    --gutter: 40px;
+  }
+
+  body {
+    font-size: 1.0625rem;
+  }
+
+  .site-header {
+    padding-top: var(--s4);
+    margin-bottom: var(--s6);
+  }
+
+  .split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s5);
+  }
+
+  .split > div + div {
+    margin-top: 0;
+  }
+}
+
+/* No animation anywhere; this also turns off any browser defaults. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -334,11 +592,8 @@ th.num {
   }
 }
 
-.form-error {
-  flex-basis: 100%;
-  margin: 0;
-}
-
-.counts > div {
-  display: contents;
+/* Short commands wrap instead of scrolling, so they never need a tab stop. */
+pre.wrap-code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

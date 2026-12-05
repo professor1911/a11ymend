@@ -6,7 +6,6 @@ import { FIX_LABEL, hostOf, IMPACT_ORDER, isUrgent, plural, seconds, utc } from 
 import { trustedHelpUrl } from "../../../lib/safe-url";
 import { getScanView, type ScanView } from "../../../lib/service";
 import { wcagName, wcagUrl } from "../../../lib/wcag";
-import { Bracketed, Rule } from "../../ui";
 import { ReportWrong } from "./report-wrong";
 import { StatusWatcher } from "./status-watcher";
 
@@ -14,13 +13,13 @@ export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ id: string }> };
 
-/** Issues shown per group before "…n more". The JSON download always has all of them. */
+/** Elements shown per group. The JSON download always has all of them. */
 const MAX_ISSUES_PER_GROUP = 25;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const view = getScanView((await params).id);
   return {
-    title: view ? `results: ${hostOf(view.url)}` : "scan not found",
+    title: view ? `Results for ${hostOf(view.url)}` : "Scan not found",
     robots: { index: false, follow: false },
   };
 }
@@ -29,21 +28,44 @@ export default async function ScanPage({ params }: Props) {
   const { id } = await params;
   const view = getScanView(id);
   if (!view) notFound();
+  const pending = view.status === "queued" || view.status === "running";
 
   return (
     <>
-      <h1>scan results</h1>
-      <p>
-        <span className="prompt" aria-hidden="true">
-          ${" "}
-        </span>
-        a11ymend scan {view.url}
-      </p>
-      <p role="status" className="status">
-        {statusLine(view)}
-      </p>
-      {(view.status === "queued" || view.status === "running") && <Pending id={id} view={view} />}
-      {view.status === "failed" && <Failed view={view} />}
+      <header className="result-head">
+        <p className="eyebrow">Results for</p>
+        <h1 className="result-url" title={view.url}>
+          {hostOf(view.url)}
+        </h1>
+        <p role="status" className="status">
+          {statusLine(view)}
+        </p>
+        {view.status === "done" && view.result && (
+          <p className="meta">
+            {utc(view.result.scannedAt)} · {seconds(view.durationMs)} ·{" "}
+            <a href={`/api/scans/${id}/report.json`} download={`a11ymend-${id}.json`}>
+              Download JSON
+            </a>
+          </p>
+        )}
+      </header>
+
+      {pending && (
+        <>
+          <p>This page updates by itself. Scans take up to 30 seconds.</p>
+          <StatusWatcher id={id} status={view.status} position={view.position} />
+        </>
+      )}
+
+      {view.status === "failed" && (
+        <>
+          <p className="form-error">{sentence(view.publicError)}</p>
+          <p>
+            <a href="/">Scan another page</a>
+          </p>
+        </>
+      )}
+
       {view.status === "done" && view.result && (
         <Results id={id} result={view.result} reviewGroups={(await loadCore()).groupIssues(view.result.needsReview)} />
       )}
@@ -54,100 +76,74 @@ export default async function ScanPage({ params }: Props) {
 function statusLine(view: ScanView): string {
   switch (view.status) {
     case "queued":
-      return view.position ? `[queued ${view.position}/${view.maxQueued}]` : "[queued]";
+      return view.position ? `Queued: ${view.position} of ${view.maxQueued} waiting` : "Queued";
     case "running":
-      return "[scanning…]";
+      return "Scanning…";
     case "done":
-      return `[done ${seconds(view.durationMs)}]`;
+      return "Scan finished.";
     case "failed":
-      return `[failed${view.durationMs ? ` ${seconds(view.durationMs)}` : ""}]`;
+      return "Scan failed.";
   }
 }
 
-function Pending({ id, view }: { id: string; view: ScanView }) {
-  return (
-    <>
-      <p>this page updates by itself when the scan is done. scans take up to 30 seconds.</p>
-      <StatusWatcher id={id} status={view.status} position={view.position} />
-    </>
-  );
-}
-
-function Failed({ view }: { view: ScanView }) {
-  return (
-    <>
-      <p className="alert">error: {view.publicError}</p>
-      <p>
-        <a href="/">
-          <Bracketed>scan another page</Bracketed>
-        </a>
-      </p>
-    </>
-  );
+function sentence(text: string | null): string {
+  if (!text) return "";
+  const t = text.charAt(0).toUpperCase() + text.slice(1);
+  return /[.!?]$/.test(t) ? t : `${t}.`;
 }
 
 function Results({ id, result, reviewGroups }: { id: string; result: ScanResult; reviewGroups: IssueGroup[] }) {
   const { summary } = result;
   return (
     <>
-      <p>
-        {utc(result.scannedAt)} · axe-core {result.tool.axeVersion} · rules: {result.config.tags.join(", ")}
-      </p>
-      <p>
-        <a href={`/api/scans/${id}/report.json`} download={`a11ymend-${id}.json`}>
-          <Bracketed>download json</Bracketed>
-        </a>
-      </p>
-      <p>
-        <strong>note:</strong> {result.disclaimer}
-      </p>
-
-      <Rule />
-      <h2>summary</h2>
-      <dl className="counts">
-        {IMPACT_ORDER.map((impact) => (
-          <div key={impact}>
-            <dt className={isUrgent(impact) && summary.byImpact[impact] > 0 ? "alert" : undefined}>{impact}</dt>
-            <dd>{summary.byImpact[impact]}</dd>
-          </div>
+      <p className="counts">
+        {IMPACT_ORDER.map((impact, i) => (
+          <span key={impact}>
+            {i > 0 && <span aria-hidden="true"> · </span>}
+            <span className={isUrgent(impact) && summary.byImpact[impact] > 0 ? "urgent" : undefined}>
+              <span className="num">{summary.byImpact[impact]}</span> {impact}
+            </span>
+          </span>
         ))}
-        <dt>total</dt>
-        <dd>{summary.total}</dd>
-        <dt>needs review</dt>
-        <dd>{result.needsReview.length}</dd>
-      </dl>
+      </p>
 
-      <Rule />
-      <h2>issues</h2>
-      {summary.total === 0 ? (
-        <p className="ok">no automatically detectable issues for the selected rules. manual testing is still needed.</p>
-      ) : (
-        <>
-          <p>
-            {plural(summary.total, "issue")} in {plural(result.groups.length, "group")}. open a group to see each
-            element.
-          </p>
-          {result.groups.map((group) => (
-            <Group key={group.key} id={id} group={group} issues={result.issues} />
-          ))}
-        </>
-      )}
+      <section aria-labelledby="issues">
+        <h2 id="issues">Issues</h2>
+        {summary.total === 0 ? (
+          <p>No automatically detectable issues for the selected rules. Manual testing is still needed.</p>
+        ) : (
+          <>
+            <p className="note">
+              {plural(summary.total, "issue")} in {plural(result.groups.length, "group")}. Open a group to see each
+              element.
+            </p>
+            <div className="groups">
+              {result.groups.map((group) => (
+                <Group key={group.key} id={id} group={group} issues={result.issues} />
+              ))}
+            </div>
+          </>
+        )}
+      </section>
 
-      <Rule />
-      <h2>needs manual review</h2>
-      {result.needsReview.length === 0 ? (
-        <p>nothing flagged for manual review.</p>
-      ) : (
-        <>
-          <p>
-            axe could not decide these on its own, for example text over an image. check each one by hand; they are not
-            counted as issues.
-          </p>
-          {reviewGroups.map((group) => (
-            <Group key={group.key} id={id} group={group} issues={result.needsReview} />
-          ))}
-        </>
-      )}
+      <section aria-labelledby="review">
+        <h2 id="review">Needs manual review</h2>
+        {result.needsReview.length === 0 ? (
+          <p>Nothing was flagged for manual review.</p>
+        ) : (
+          <>
+            <p className="note">
+              axe-core couldn't decide these on its own, for example text over an image. Check each one by hand. They
+              aren't counted as issues.
+            </p>
+            <div className="groups">
+              {reviewGroups.map((group) => (
+                <Group key={group.key} id={id} group={group} issues={result.needsReview} />
+              ))}
+            </div>
+          </>
+        )}
+      </section>
     </>
   );
 }
@@ -156,67 +152,75 @@ function Group({ id, group, issues }: { id: string; group: IssueGroup; issues: I
   const byFingerprint = new Map(issues.map((i) => [i.fingerprint, i]));
   const members = group.fingerprints.map((f) => byFingerprint.get(f)).filter((i): i is Issue => !!i);
   const shown = members.slice(0, MAX_ISSUES_PER_GROUP);
-  const label = FIX_LABEL[group.fixType];
+  const docs = trustedHelpUrl(group.helpUrl);
+  // axe: "Fix any of the following:\n  condition\n  condition" -> lead line + list
+  const [howToLead, ...howToItems] = (members[0]?.failureSummary ?? "")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+
   return (
-    <details>
+    <details className="group">
       <summary>
-        <span className={isUrgent(group.impact) ? "alert" : undefined}>{group.impact.padEnd(8, "\u00a0")}</span>{" "}
-        {group.ruleId}
-        {label ? ` · ${label}` : ""} · {group.count}×
+        <span className="group-title">
+          <span className="rule">{group.ruleId}</span>
+          <span className="fix">{FIX_LABEL[group.fixType] ?? group.description}</span>
+        </span>
+        <span className={`num${isUrgent(group.impact) ? " urgent" : ""}`}>{group.count}</span>
       </summary>
       <div className="group-body">
-        <p>{group.description}</p>
-        {group.wcag.length > 0 && (
-          <p>
-            wcag:{" "}
-            {group.wcag.map((c, i) => (
-              <span key={c}>
-                {i > 0 && ", "}
-                <a href={wcagUrl(c)}>
-                  {c} {wcagName(c)}
-                </a>
-              </span>
+        <p className="note links">
+          Impact: <span className={isUrgent(group.impact) ? "urgent" : undefined}>{group.impact}</span>
+          {group.wcag.length > 0 && (
+            <>
+              {" · WCAG "}
+              {group.wcag.map((c, i) => (
+                <span key={c}>
+                  {i > 0 && ", "}
+                  <a href={wcagUrl(c)} title={wcagName(c)}>
+                    {c}
+                  </a>
+                </span>
+              ))}
+            </>
+          )}
+          {docs && (
+            <>
+              {" · "}
+              <a href={docs}>Rule docs</a>
+            </>
+          )}
+        </p>
+        {howToLead && <p>{howToLead}</p>}
+        {howToItems.length > 0 && (
+          <ul>
+            {howToItems.map((item) => (
+              <li key={item}>{item}</li>
             ))}
-          </p>
-        )}
-        {trustedHelpUrl(group.helpUrl) && (
-          <p>
-            rule docs: <a href={trustedHelpUrl(group.helpUrl) as string}>{group.ruleId} on deque university</a>
-          </p>
+          </ul>
         )}
         {group.suggestion && (
           <p>
-            fix: <code>{group.suggestion}</code>
+            Fix: <code>{group.suggestion}</code>
           </p>
         )}
-        {group.patterns.length > 1 && (
-          <>
-            <p>element patterns:</p>
-            <ul>
-              {group.patterns.map((p) => (
-                <li key={p.pattern}>
-                  {p.count}× <code>{p.pattern}</code>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-        <ol className="issue-list">
-          {shown.map((issue, n) => (
-            <li key={issue.fingerprint} className="issue">
-              <p>
-                {n + 1}/{group.count} · selector: <code>{issue.selector}</code>
-              </p>
-              <pre>
+        <ol className="elements">
+          {shown.map((issue) => (
+            <li key={issue.fingerprint}>
+              <code className="selector">{issue.selector}</code>
+              {/* Focusable so keyboard users can scroll long snippets sideways (WCAG 2.1.1). */}
+              {/* biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable region must be keyboard-reachable */}
+              <pre tabIndex={0}>
                 <code>{issue.html}</code>
               </pre>
-              {issue.failureSummary && <p>{issue.failureSummary.replace(/\s*\n\s*/g, " · ")}</p>}
-              {issue.fix && <p>why: {issue.fix.reason}</p>}
+              {issue.fix && <p className="note">Why: {issue.fix.reason}</p>}
               <ReportWrong scanId={id} fingerprint={issue.fingerprint} ruleId={issue.ruleId} />
             </li>
           ))}
         </ol>
-        {members.length > shown.length && <p>…{members.length - shown.length} more in the json download.</p>}
+        {members.length > shown.length && (
+          <p className="note">{members.length - shown.length} more in the JSON download.</p>
+        )}
       </div>
     </details>
   );

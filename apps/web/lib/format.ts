@@ -5,20 +5,22 @@ export const IMPACT_ORDER: Impact[] = ["critical", "serious", "moderate", "minor
 /** critical and serious get the alert colour; the word itself always carries the meaning. */
 export const isUrgent = (impact: Impact) => impact === "critical" || impact === "serious";
 
+/** Fix types in plain words. Groups without a fix type use axe's own help text. */
 export const FIX_LABEL: Record<string, string> = {
-  "mark-decorative": 'likely decorative → alt=""',
-  "describe-image": "needs alt text that describes the image",
+  "mark-decorative": 'Likely decorative: mark it with alt=""',
+  "describe-image": "Add alt text that describes the image",
 };
 
 export function seconds(ms: number | null | undefined): string {
-  return ms == null ? "" : `${(ms / 1000).toFixed(1)}s`;
+  return ms == null ? "" : `${(ms / 1000).toFixed(1)} s`;
 }
 
-/** "2026-12-05 15:04 utc" */
+/** "5 Dec 2026, 15:04 UTC" */
 export function utc(ms: number | string | null | undefined): string {
   if (ms == null) return "";
   const d = new Date(ms);
-  return `${d.toISOString().slice(0, 16).replace("T", " ")} utc`;
+  const date = d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  return `${date}, ${d.toISOString().slice(11, 16)} UTC`;
 }
 
 export function hostOf(url: string): string {
