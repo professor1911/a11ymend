@@ -1,14 +1,18 @@
 import { clientIp } from "../../../../../lib/client-ip";
+import { BodyError, readJson } from "../../../../../lib/read-json";
 import { addFeedback, FeedbackError } from "../../../../../lib/service";
 
 export const dynamic = "force-dynamic";
 
 /** POST {"fingerprint": "…", "ruleId": "…", "comment": "optional"} -> 201 */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!request.headers.get("content-type")?.includes("application/json")) {
-    return Response.json({ error: "invalid_request" }, { status: 415 });
+  let body: Record<string, unknown> | null;
+  try {
+    body = (await readJson(request)) as Record<string, unknown> | null;
+  } catch (err) {
+    if (err instanceof BodyError) return Response.json({ error: err.message }, { status: err.status });
+    throw err;
   }
-  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   const str = (v: unknown) => (typeof v === "string" ? v : "");
   try {
     addFeedback(

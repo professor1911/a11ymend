@@ -1,18 +1,18 @@
 import { clientIp } from "../../../lib/client-ip";
+import { BodyError, readJson } from "../../../lib/read-json";
 import { SubmitError, submitScan } from "../../../lib/service";
 
 export const dynamic = "force-dynamic";
 
 /** POST {"url": "https://example.com"} -> 202 {id, status, queuePosition} */
 export async function POST(request: Request) {
-  if (!request.headers.get("content-type")?.includes("application/json")) {
-    return Response.json({ error: "invalid_request", message: 'send json: {"url": "…"}' }, { status: 415 });
-  }
   let body: unknown;
   try {
-    body = await request.json();
-  } catch {
-    return Response.json({ error: "invalid_request", message: "body is not valid json" }, { status: 400 });
+    body = await readJson(request);
+  } catch (err) {
+    if (err instanceof BodyError)
+      return Response.json({ error: "invalid_request", message: err.message }, { status: err.status });
+    throw err;
   }
   const url = typeof (body as { url?: unknown })?.url === "string" ? (body as { url: string }).url : "";
   try {
