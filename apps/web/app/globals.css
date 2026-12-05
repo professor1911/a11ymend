@@ -1,0 +1,344 @@
+/*
+ * a11ymend web: one stylesheet, terminal look.
+ * Four colours per theme. Every text colour passes WCAG AA (4.5:1) on --bg;
+ * test/contrast.test.ts checks this file.
+ */
+
+:root {
+  --bg: #0d1117;
+  --fg: #c9d1d9;
+  --accent: #7ee787;
+  --alert: #ffa198;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #fbfbf7;
+    --fg: #1f2328;
+    --accent: #116329;
+    --alert: #a40e26;
+    color-scheme: light;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 100%;
+  line-height: 1.6;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  padding: 2ch 3ch 4ch;
+  max-width: 80ch;
+}
+
+/* ---------- text ---------- */
+
+h1,
+h2,
+h3 {
+  font-size: 1rem;
+  font-weight: bold;
+  line-height: 1.6;
+  margin: 1.6em 0 0.4em;
+}
+
+h1 {
+  margin-top: 0.8em;
+}
+
+h2::before {
+  content: "## " / "";
+}
+
+h3::before {
+  content: "### " / "";
+}
+
+p,
+ul,
+ol,
+dl,
+pre,
+table {
+  margin: 0 0 1em;
+}
+
+ul,
+ol {
+  padding-left: 2ch;
+}
+
+ul {
+  list-style: none;
+}
+
+ul > li::before {
+  content: "- " / "";
+  margin-left: -2ch;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+code,
+pre,
+kbd,
+samp,
+input,
+textarea,
+button {
+  font-family: inherit;
+  font-size: 1em;
+}
+
+pre {
+  border: 1px solid var(--fg);
+  padding: 0.5em 1ch;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.prompt,
+.ok {
+  color: var(--accent);
+}
+
+.alert {
+  color: var(--alert);
+}
+
+.rule {
+  overflow: hidden;
+  white-space: nowrap;
+  margin: 1em 0;
+  user-select: none;
+}
+
+.rule::before {
+  content: "────────────────────────────────────────────────────────────────────────────────" / "";
+}
+
+.status {
+  font-weight: bold;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- header / footer ---------- */
+
+.skip {
+  position: absolute;
+  left: -999ch;
+}
+
+.skip:focus {
+  position: static;
+}
+
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 3ch;
+}
+
+.site-nav .home {
+  font-weight: bold;
+}
+
+footer {
+  margin-top: 3em;
+}
+
+/* ---------- controls ---------- */
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+button {
+  color: var(--accent);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+button:disabled {
+  cursor: wait;
+}
+
+.scan-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5em 1ch;
+}
+
+input,
+textarea {
+  color: var(--fg);
+  background: var(--bg);
+  border: 0;
+  border-bottom: 1px solid var(--fg);
+  border-radius: 0;
+  padding: 0.1em 0;
+  caret-color: var(--accent);
+  caret-shape: block;
+  caret-animation: manual;
+}
+
+textarea {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--fg);
+  padding: 0.5em 1ch;
+}
+
+.scan-form input {
+  flex: 1 1 30ch;
+  min-width: 0;
+}
+
+input[aria-invalid="true"] {
+  border-bottom-color: var(--alert);
+}
+
+/* ---------- results ---------- */
+
+.counts {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  gap: 0 2ch;
+}
+
+.counts dt,
+.counts dd {
+  margin: 0;
+}
+
+.counts dd {
+  text-align: right;
+}
+
+details {
+  margin: 0 0 0.6em;
+}
+
+details > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+details > summary::-webkit-details-marker {
+  display: none;
+}
+
+details > summary::before {
+  content: "▸ " / "";
+}
+
+details[open] > summary::before {
+  content: "▾ " / "";
+}
+
+.group-body {
+  padding-left: 2ch;
+  margin-top: 0.4em;
+}
+
+.issue {
+  margin: 0 0 1.2em;
+}
+
+.issue-list {
+  list-style: none;
+  padding-left: 0;
+}
+
+.issue-list > li::before {
+  content: none;
+}
+
+.feedback {
+  margin-top: 0.4em;
+}
+
+.feedback form {
+  margin-top: 0.4em;
+}
+
+/* ---------- tables (admin) ---------- */
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+}
+
+th,
+td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0 2ch 0.2em 0;
+}
+
+th {
+  border-bottom: 1px solid var(--fg);
+}
+
+td.num,
+th.num {
+  text-align: right;
+}
+
+/* No animation anywhere; this guards against any added later (and against browser defaults). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none;
+    transition: none;
+    scroll-behavior: auto;
+  }
+}
+
+.form-error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.counts > div {
+  display: contents;
+}
