@@ -1,0 +1,10 @@
+**/node_modules
+**/.next
+**/dist
+**/coverage
+apps/web/data
+.git
+.github
+*.log
+report.json
+a11y-report*.json
