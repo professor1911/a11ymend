@@ -1,0 +1,48 @@
+{
+  "name": "a11ymend",
+  "version": "0.1.0",
+  "description": "CLI that helps find and fix website accessibility issues. Automated tools catch only part of WCAG issues; manual testing is still needed.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "a11ymend": "./dist/bin.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsup"
+  },
+  "keywords": [
+    "accessibility",
+    "a11y",
+    "wcag",
+    "ada",
+    "cli",
+    "axe-core"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/professor1911/a11ymend.git",
+    "directory": "packages/cli"
+  },
+  "bugs": {
+    "url": "https://github.com/professor1911/a11ymend/issues"
+  },
+  "homepage": "https://github.com/professor1911/a11ymend#readme",
+  "dependencies": {
+    "@a11ymend/core": "workspace:^",
+    "@a11ymend/report": "workspace:^",
+    "commander": "^14.0.3",
+    "picocolors": "^1.1.1"
+  }
+}
