@@ -1,39 +1,39 @@
 # Fly.io config for the a11ymend web demo: one machine with a volume for SQLite.
+# The app name is also the address: https://a11ymend.fly.dev
 # Deploy from the repository root:
-#   fly deploy . --config apps/web/fly.toml --dockerfile apps/web/Dockerfile
-app = "a11ymend-web" # change to your app name
-primary_region = "fra"
+#   fly deploy . --config apps/web/fly.toml --dockerfile apps/web/Dockerfile --ha=false
+app = 'a11ymend'
+primary_region = 'fra'
 
 [env]
-  DATABASE_PATH = "/data/a11ymend.db"
-  CLIENT_IP_HEADER = "fly-client-ip"
-  PORT = "8080"
+  CLIENT_IP_HEADER = 'fly-client-ip'
+  DATABASE_PATH = '/data/a11ymend.db'
+  PORT = '8080'
 
 [[mounts]]
-  source = "a11ymend_data"
-  destination = "/data"
+  source = 'a11ymend_data'
+  destination = '/data'
 
 [http_service]
   internal_port = 8080
   force_https = true
   # The scan queue and rate limits live in memory: keep exactly one machine running.
-  auto_stop_machines = "off"
+  auto_stop_machines = 'off'
   auto_start_machines = true
   min_machines_running = 1
 
   [http_service.concurrency]
-    type = "requests"
-    soft_limit = 40
+    type = 'requests'
     hard_limit = 60
+    soft_limit = 40
 
   [[http_service.checks]]
-    method = "GET"
-    path = "/api/health"
-    interval = "30s"
-    timeout = "5s"
-    grace_period = "30s"
+    interval = '30s'
+    timeout = '5s'
+    grace_period = '30s'
+    method = 'GET'
+    path = '/api/health'
 
 [[vm]]
-  cpu_kind = "shared"
+  memory = '2gb'
   cpus = 2
-  memory = "2gb"
