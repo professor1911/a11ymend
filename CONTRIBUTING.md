@@ -1,5 +1,14 @@
 # Contributing
 
+Thanks for helping make the web more accessible. This guide covers setup, how changes get in, and a few project rules. By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Ways to help
+
+- **Report a wrong result:** a scan flagged something that isn't a problem, missed one, or suggested the wrong fix. Use the "Wrong scan result" issue form.
+- **Report a bug** or **suggest a feature** with the issue forms.
+- **Improve the docs:** typos, unclear steps, missing examples.
+- **Write code:** start with an issue labelled `good first issue` or `help wanted`, and say in the issue that you're working on it.
+
 ## Setup
 
 Development needs Node.js 22.18+ and pnpm. The published packages run on Node 20+.
@@ -36,3 +45,15 @@ Add a small HTML page to `fixtures/` with exactly one known issue, list it in `f
 ## Wording rule
 
 Never claim that the tool makes a site "compliant", "100% accessible" or "lawsuit-proof", in docs, output or code. Say that it "helps find and fix issues" and remind readers that manual testing is still needed.
+
+## How changes get in
+
+1. Fork the repo and create a branch from `main`, e.g. `fix/heading-order-false-positive`.
+2. Keep each pull request to one change. Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages: `feat(cli): …`, `fix(core): …`, `docs: …`.
+3. If a published package changes, add a changeset: `pnpm changeset`.
+4. Open a pull request and fill in the template. CI must pass: lint, type check, tests on Node 22 and 24, a Node 20 smoke test, and an accessibility scan of the web demo.
+5. A maintainer reviews it. Small fixes are usually merged within a few days.
+
+## Accessibility of the web demo
+
+Changes to `apps/web` must keep every page at zero issues with `a11ymend scan --strict --fail-on minor`. CI checks this. They must also work with a keyboard alone, keep text contrast at 4.5:1 or more (`apps/web/test/contrast.test.ts`), and use only the existing four-colour palette.
