@@ -13,6 +13,9 @@ updates:
       # Pinned on purpose: tsup's type build needs the TypeScript 6 compiler API.
       - dependency-name: typescript
         update-types: ["version-update:semver-major"]
+      # Node types follow the oldest supported Node version (20), so newer APIs aren't used by accident.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
       # commander 15 drops Node 20, which the CLI still supports.
       - dependency-name: commander
         update-types: ["version-update:semver-major"]
