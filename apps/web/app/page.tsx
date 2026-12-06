@@ -66,8 +66,11 @@ export default async function Home({ searchParams }: Props) {
 
       <section>
         <h2>Run it yourself</h2>
-        <p>
-          <a href={config.sourceUrl}>Clone the repo</a> to run it locally; npm package coming soon.
+        <pre className="wrap-code">
+          <code>{"npx playwright install chromium   # once\nnpx a11ymend scan https://example.com"}</code>
+        </pre>
+        <p className="note">
+          Needs Node.js 20 or later. To run from source, <a href={config.sourceUrl}>clone the repo</a>.
         </p>
       </section>
     </>
