@@ -55,3 +55,15 @@ describe("admin throttle", () => {
     expect(adminLockedOut("5.6.7.8", limiter).allowed).toBe(true);
   });
 });
+
+describe("publicErrorMessage", () => {
+  it("explains when a site's security policy blocked the checker", async () => {
+    const { publicErrorMessage } = await import("../lib/service");
+    expect(
+      publicErrorMessage("SCAN_FAILED", "The site's security policy blocked the accessibility checker. (https://x/)"),
+    ).toBe("the site's security policy blocked the accessibility checker");
+    expect(publicErrorMessage("SCAN_FAILED", "something else")).toBe(
+      "the accessibility check could not run on this page",
+    );
+  });
+});
