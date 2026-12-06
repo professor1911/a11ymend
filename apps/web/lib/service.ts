@@ -205,6 +205,9 @@ export function publicErrorMessage(code: string | null, raw: string | null): str
     case "ABORTED":
       return `stopped: the ${Math.round(config.scanTimeoutMs / 1000)}s time limit was reached`;
     case "SCAN_FAILED":
+      if (/security policy blocked the accessibility checker/i.test(msg)) {
+        return "the site's security policy blocked the accessibility checker";
+      }
       return "the accessibility check could not run on this page";
     case "INTERRUPTED":
       return "the server restarted before this scan finished. please scan again";

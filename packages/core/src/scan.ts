@@ -1,6 +1,6 @@
 import type { AxeResults, RunOptions } from "axe-core";
 import axe from "axe-core";
-import { type Browser, type BrowserContext, chromium } from "playwright";
+import { type Browser, type BrowserContext, chromium, type Page } from "playwright";
 import { DEFAULT_TAGS, DEFAULT_TIMEOUT_MS, DEFAULT_VIEWPORT, DISCLAIMER, THIRD_PARTY_SELECTORS } from "./constants";
 import { addImageFixHints } from "./fixhints";
 import { groupIssues, summarize, toIssues } from "./normalize";
@@ -39,7 +39,9 @@ export async function scan(target: string, options: ScanOptions = {}): Promise<S
   signal?.addEventListener("abort", onAbort, { once: true });
 
   try {
+    // bypassCSP: pages with a strict Content-Security-Policy would otherwise block the checker.
     context = await browser.newContext({
+      bypassCSP: true,
       viewport: options.viewport ?? DEFAULT_VIEWPORT,
       ...(options.headers ? { extraHTTPHeaders: options.headers } : {}),
     });
@@ -74,8 +76,8 @@ export async function scan(target: string, options: ScanOptions = {}): Promise<S
 
     let results: AxeResults;
     let issues: Issue[];
+    await injectAxe(page, url);
     try {
-      await page.addScriptTag({ content: axe.source });
       // Typed as unknown inside the page: Playwright's serialization types can't handle AxeResults.
       results = (await page.evaluate(
         ({ ctx, opts }) => {
@@ -112,6 +114,36 @@ export async function scan(target: string, options: ScanOptions = {}): Promise<S
     await closeContext();
     if (ownBrowser) await browser.close().catch(() => {});
   }
+}
+
+/** Shown when a site's Content-Security-Policy stops axe-core from loading. */
+export const CSP_BLOCKED_MESSAGE = "The site's security policy blocked the accessibility checker.";
+
+/**
+ * Load axe-core into every frame of the page.
+ *
+ * frame.evaluate() runs through the browser's debugging protocol, not as a <script> in the page, so a
+ * strict Content-Security-Policy (no 'unsafe-inline'/'unsafe-eval') doesn't block it. Together with
+ * bypassCSP on the context, this covers sites like github.com. The main frame must succeed; child
+ * frames are best effort (they may be cross-origin, detached, or still loading).
+ */
+async function injectAxe(page: Page, url: URL): Promise<void> {
+  // Trailing "void 0" so nothing large is serialized back.
+  const source = `${axe.source}
+;void 0;`;
+  try {
+    await page.mainFrame().evaluate(source);
+  } catch (cause) {
+    const msg = errorMessage(cause);
+    const blocked = /Content Security Policy|CSP|unsafe-eval|unsafe-inline/i.test(msg);
+    throw new ScanError(
+      "SCAN_FAILED",
+      blocked ? `${CSP_BLOCKED_MESSAGE} (${url.href})` : `Could not load axe-core on ${url.href}: ${msg}`,
+      { cause, step: "axe-run" },
+    );
+  }
+  const children = page.frames().filter((f) => f !== page.mainFrame() && !f.isDetached());
+  await Promise.all(children.map((f) => f.evaluate(source).catch(() => undefined)));
 }
 
 function throwIfAborted(signal: AbortSignal | undefined, step: ScanStep): void {

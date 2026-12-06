@@ -2,7 +2,7 @@ export { DEFAULT_TAGS, DEFAULT_TIMEOUT_MS, DEFAULT_VIEWPORT, DISCLAIMER, THIRD_P
 export type { ImageFacts } from "./fixhints";
 export { addImageFixHints, classifyImage } from "./fixhints";
 export { elementPattern, fingerprint, groupIssues, sortIssues, summarize, wcagCriteria } from "./normalize";
-export { launchBrowser, resolveConfig, scan } from "./scan";
+export { CSP_BLOCKED_MESSAGE, launchBrowser, resolveConfig, scan } from "./scan";
 export { pageKey, resolveTarget } from "./target";
 export type {
   FixHint,

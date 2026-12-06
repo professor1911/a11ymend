@@ -200,3 +200,41 @@ describe("scan() headers and abort", () => {
     expect(err).toMatchObject({ code: "NAVIGATION_FAILED", step: "navigate" });
   });
 });
+
+describe("scan() on pages with a strict Content Security Policy", () => {
+  const STRICT_CSP = "default-src 'self'; script-src 'self'; style-src 'self'";
+  const doc = (body: string) =>
+    `<!doctype html><html lang="en"><head><title>csp</title></head><body><main><h1>CSP</h1>${body}</main></body></html>`;
+  let server: Server;
+  let base = "";
+  beforeAll(async () => {
+    server = createServer((req, res) => {
+      const pages: Record<string, string> = {
+        "/": doc('<img src="/photo.png" width="200" height="150">'),
+        "/frame": doc('<iframe title="inner" src="/inner"></iframe>'),
+        "/inner": doc('<img src="/inner.png" width="200" height="150">'),
+      };
+      const body = pages[req.url ?? ""];
+      if (!body) return void res.writeHead(404).end();
+      // No 'unsafe-inline' and no 'unsafe-eval': inline <script> injection is blocked.
+      res.writeHead(200, { "content-type": "text/html", "content-security-policy": STRICT_CSP }).end(body);
+    });
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+    base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  });
+  afterAll(async () => {
+    server.closeAllConnections();
+    await new Promise((r) => server.close(r));
+  });
+
+  it("still runs axe and finds the known issue", async () => {
+    const result = await scan(`${base}/`, { browser });
+    expect(result.issues.map((i) => i.ruleId)).toEqual(["image-alt"]);
+  });
+
+  it("checks inside same-origin iframes too", async () => {
+    const result = await scan(`${base}/frame`, { browser });
+    const img = result.issues.find((i) => i.ruleId === "image-alt");
+    expect(img?.selector).toContain(" >>> ");
+  });
+});

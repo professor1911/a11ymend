@@ -38,6 +38,11 @@ export interface ScanOptions {
   /**
    * A Playwright browser to reuse across scans. If omitted, a headless
    * Chromium is launched for this scan and closed afterwards.
+   *
+   * scan() always creates its own context on this browser, with `bypassCSP: true`, so sites with
+   * a strict Content-Security-Policy can be checked. If you run axe-core yourself in your own
+   * context or page, create that context with `bypassCSP: true` too, and inject axe with
+   * `frame.evaluate(axe.source)` rather than `page.addScriptTag`, which CSP blocks.
    */
   browser?: Browser;
 }
