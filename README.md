@@ -3,6 +3,9 @@
 [![CI](https://github.com/professor1911/a11ymend/actions/workflows/ci.yml/badge.svg)](https://github.com/professor1911/a11ymend/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-2.0-4baaaa.svg)](CODE_OF_CONDUCT.md)
+[![npm version of a11ymend](https://img.shields.io/npm/v/a11ymend?label=a11ymend)](https://www.npmjs.com/package/a11ymend)
+[![npm version of @a11ymend/core](https://img.shields.io/npm/v/%40a11ymend%2Fcore?label=%40a11ymend%2Fcore)](https://www.npmjs.com/package/@a11ymend/core)
+[![npm version of @a11ymend/report](https://img.shields.io/npm/v/%40a11ymend%2Freport?label=%40a11ymend%2Freport)](https://www.npmjs.com/package/@a11ymend/report)
 
 **Helps find and fix website accessibility issues.** An open-source TypeScript library and CLI that scans pages with [axe-core](https://github.com/dequelabs/axe-core) in a real browser and outputs structured results. It is built so that AI-generated code fixes and proof-of-work reports can be added on top.
 
@@ -14,9 +17,22 @@
 
 ## Quick start
 
-> **The npm package is coming soon.** Until then, clone the repo to run it locally, or use the [web demo](https://a11ymend.fly.dev).
+Requires Node.js 20 or later.
 
-You need Node.js 22.18 or later and [pnpm](https://pnpm.io/installation).
+```bash
+# One-time: install the headless browser Playwright uses
+npx playwright install chromium
+
+# Scan a live site
+npx a11ymend scan https://example.com
+
+# Scan a local file and save the full JSON report
+npx a11ymend scan ./dist/index.html --output a11y-report.json
+```
+
+### Run from source
+
+To work on a11ymend or try unreleased changes, clone the repo. This needs Node.js 22.18 or later and [pnpm](https://pnpm.io/installation).
 
 ```bash
 git clone https://github.com/professor1911/a11ymend.git
@@ -24,15 +40,8 @@ cd a11ymend
 pnpm install
 pnpm browsers   # one-time: installs the Chromium that Playwright uses
 pnpm build
-
-# Scan a live site
 node packages/cli/dist/bin.js scan https://example.com
-
-# Scan a local file and save the full JSON report
-node packages/cli/dist/bin.js scan ./dist/index.html --output a11y-report.json
 ```
-
-Once the package is published, this becomes `npx a11ymend scan <url>`, and the published packages will run on Node.js 20 or later.
 
 ## CLI
 
@@ -62,7 +71,10 @@ Issues are grouped by rule and fix type, with a breakdown by element pattern, so
 
 ## Library
 
-The packages aren't on npm yet. From a clone, import them inside this workspace; after publishing, install `@a11ymend/core` and `@a11ymend/report` as usual.
+```bash
+npm install @a11ymend/core @a11ymend/report
+npx playwright install chromium   # once
+```
 
 ```ts
 import { scan } from "@a11ymend/core";

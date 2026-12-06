@@ -83,6 +83,10 @@ describe("a11ymend scan", () => {
     const h = await cli("scan", "--help");
     expect(h.code).toBe(EXIT_OK);
     expect(h.stdout).toContain("--fail-on");
+    expect(h.stdout).toContain("npx a11ymend scan https://example.com");
+    const main = await cli("--help");
+    expect(main.stdout).toContain("npx playwright install chromium");
+    expect(main.stdout).toContain("npx a11ymend scan <url>");
   });
 });
 

@@ -1,15 +1,16 @@
 # a11ymend
 
-CLI that helps find and fix website accessibility issues.
+[![npm version of a11ymend](https://img.shields.io/npm/v/a11ymend?label=npm)](https://www.npmjs.com/package/a11ymend)
 
-> **Not on npm yet: coming soon.** Until then, clone the repo and run `node packages/cli/dist/bin.js scan <url>`; see the [main README](https://github.com/professor1911/a11ymend#quick-start).
-
-Once published:
+CLI that helps find and fix website accessibility issues. Requires Node.js 20 or later.
 
 ```bash
-npx playwright install chromium   # once
-npx a11ymend scan https://example.com --output a11y-report.json
+npx playwright install chromium   # once: the browser a11ymend uses
+npx a11ymend scan https://example.com
+npx a11ymend scan https://example.com --output a11y-report.json --strict
 ```
+
+Run `npx a11ymend scan --help` for all options. To run from source instead, see [Run from source](https://github.com/professor1911/a11ymend#run-from-source).
 
 Exit codes: `0` = no issues at or above `--fail-on`, `1` = issues found, `2` = the scan could not run.
 

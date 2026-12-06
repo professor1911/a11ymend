@@ -13,7 +13,7 @@ body:
     attributes:
       label: Where did it happen?
       options:
-        - CLI (a11ymend scan)
+        - CLI (npx a11ymend)
         - Library (@a11ymend/core or @a11ymend/report)
         - Web demo (a11ymend.fly.dev)
         - Docs
@@ -36,7 +36,7 @@ body:
     id: version
     attributes:
       label: Version
-      description: Output of `node packages/cli/dist/bin.js --version`, or "web demo".
+      description: Output of `npx a11ymend --version`, or "web demo".
   - type: input
     id: env
     attributes:

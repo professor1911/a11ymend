@@ -66,7 +66,15 @@ export async function run(argv: string[], io: RunIO = defaultIO): Promise<number
 
   const program = new Command()
     .name("a11ymend")
-    .description("Helps find and fix website accessibility issues.")
+    .description(
+      [
+        "Helps find and fix website accessibility issues.",
+        "",
+        "Quick start:",
+        "  npx playwright install chromium   # once: the browser a11ymend uses",
+        "  npx a11ymend scan <url>",
+      ].join("\n"),
+    )
     .version(VERSION)
     .exitOverride()
     .configureOutput({ writeOut: io.stdout, writeErr: io.stderr });
@@ -88,6 +96,18 @@ export async function run(argv: string[], io: RunIO = defaultIO): Promise<number
     .option("-H, --header <header>", 'extra HTTP header for every request, "Name: value" (repeatable)', collectHeader)
     .option("--timeout <ms>", "page load timeout in milliseconds", parseTimeout)
     .option("-q, --quiet", "only print errors")
+    .addHelpText(
+      "after",
+      [
+        "",
+        "Examples:",
+        "  npx a11ymend scan https://example.com",
+        "  npx a11ymend scan https://example.com --output report.json --strict",
+        "  npx a11ymend scan ./dist/index.html --fail-on serious",
+        "",
+        "Exit codes: 0 = no issues at or above --fail-on, 1 = issues found, 2 = the scan could not run.",
+      ].join("\n"),
+    )
     .exitOverride()
     .action(
       async (
