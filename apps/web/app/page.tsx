@@ -1,4 +1,5 @@
 import { config } from "../lib/config";
+import { CodeBlock } from "./code-block";
 import { ScanForm } from "./scan-form";
 
 export const dynamic = "force-dynamic";
@@ -66,9 +67,10 @@ export default async function Home({ searchParams }: Props) {
 
       <section>
         <h2>Run it yourself</h2>
-        <pre className="wrap-code">
-          <code>{"npx playwright install chromium   # once\nnpx a11ymend scan https://example.com"}</code>
-        </pre>
+        <CodeBlock
+          label="commands"
+          code={"npx playwright install chromium   # once\nnpx a11ymend scan https://example.com"}
+        />
         <p className="note">
           Needs Node.js 20 or later. To run from source, <a href={config.sourceUrl}>clone the repo</a>.
         </p>

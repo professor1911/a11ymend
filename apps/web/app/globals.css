@@ -592,6 +592,42 @@ th.num {
   }
 }
 
+/* Code box with a Copy button in the top-right corner (the button is added by JS) */
+.code-block {
+  position: relative;
+  margin-bottom: var(--s3);
+}
+
+.code-block pre {
+  margin-bottom: 0;
+}
+
+/* Keep the text clear of the button */
+.code-block.has-copy pre {
+  padding-right: 88px;
+}
+
+.copy-button {
+  position: absolute;
+  top: var(--s2);
+  right: var(--s2);
+  min-width: 64px;
+  min-height: 44px;
+  padding: 0 var(--s3);
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--muted);
+  border-radius: 0;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.copy-button:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
 /* Short commands wrap instead of scrolling, so they never need a tab stop. */
 pre.wrap-code {
   white-space: pre-wrap;
