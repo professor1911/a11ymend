@@ -5,6 +5,7 @@
 ### Minor Changes
 
 - 4d9c0c1: Multi-page scanning.
+  
   - `a11ymend scan` takes several targets, `--urls <file>`, `--sitemap <url>` and `--crawl` (with `--max-pages`, `--max-depth`, `--concurrency` and `--keep-query`). Crawling stays on the same origin, follows robots.txt, and skips file downloads, sign-in/sign-out and data-changing links.
   - Issues that repeat across pages (shared headers and footers) are merged into site-level groups with a page count, so one fix can be seen to cover many pages.
   - JSON reports use `schemaVersion: 2`: every v1 field is still there, plus `pages[]` and `site` (`groups`, `summary`, `discovery`, `notes`). `scan()` still returns v1; the new `scanSite()` returns v2.

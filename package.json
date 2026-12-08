@@ -15,7 +15,7 @@
     "format": "biome check --write .",
     "browsers": "playwright install chromium",
     "changeset": "changeset",
-    "release:version": "changeset version && biome format --write packages/cli/CHANGELOG.md packages/core/CHANGELOG.md packages/report/CHANGELOG.md",
+    "release:version": "changeset version",
     "release": "pnpm build && changeset publish",
     "build:web": "pnpm --filter @a11ymend/web build"
   },
