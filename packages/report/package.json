@@ -1,6 +1,6 @@
 {
   "name": "@a11ymend/report",
-  "version": "0.3.0",
+  "version": "0.2.0",
   "description": "Report writers for a11ymend scan results (JSON in v0.1; HTML/PDF planned).",
   "license": "MIT",
   "type": "module",
