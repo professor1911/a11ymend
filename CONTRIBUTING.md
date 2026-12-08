@@ -35,6 +35,7 @@ pnpm test
 packages/core     scan() with Playwright + axe-core
 packages/report   report writers
 packages/cli      the `a11ymend` command
+action.yml        the GitHub Action (composite; runs the CLI from npm)
 fixtures/         HTML pages with known issues (see fixtures/README.md)
 ```
 
@@ -51,8 +52,17 @@ Never claim that the tool makes a site "compliant", "100% accessible" or "lawsui
 1. Fork the repo and create a branch from `main`, e.g. `fix/heading-order-false-positive`.
 2. Keep each pull request to one change. Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages: `feat(cli): …`, `fix(core): …`, `docs: …`.
 3. If a published package changes, add a changeset: `pnpm changeset`.
-4. Open a pull request and fill in the template. CI must pass: lint, type check, tests on Node 22 and 24, a Node 20 smoke test, and an accessibility scan of the web demo.
+4. Open a pull request and fill in the template. CI must pass: lint, type check, tests on Node 22 and 24, a Node 20 smoke test, an accessibility scan of the web demo (run through the GitHub Action in this repo), and a self-test of the action.
 5. A maintainer reviews it. Small fixes are usually merged within a few days.
+
+## Releasing the GitHub Action
+
+The action has no version of its own: an empty `version` input runs the npm version in `packages/cli/package.json` at the tag being used. So release in this order:
+
+1. Run `pnpm changeset version`, merge that, and publish the packages to npm.
+2. Tag that commit `vX.Y.Z` and push the tag. Users pin `professor1911/a11ymend@vX.Y.Z`.
+
+Don't move a release tag after it is published.
 
 ## Accessibility of the web demo
 
