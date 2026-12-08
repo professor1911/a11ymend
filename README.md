@@ -13,7 +13,7 @@
 
 **Try it online:** [a11ymend.fly.dev](https://a11ymend.fly.dev). Paste a public URL and get grouped results, no install needed.
 
-**Status:** v0.1 covers scanning, JSON reports and the CLI. AI fixes, HTML/PDF reports and the GitHub Action are on the [roadmap](#roadmap).
+**Status:** scanning one page or a whole site, JSON and Markdown reports, the CLI and a GitHub Action. AI fixes and HTML/PDF reports are on the [roadmap](#roadmap).
 
 ## Quick start
 
@@ -108,6 +108,103 @@ Issues are grouped by rule and fix type, with a breakdown by element pattern, so
 
 **Scope flags.** `--strict` adds axe-core best-practice rules. These aren't WCAG failures, but they often matter to users. `--ignore-third-party` leaves out a short built-in list of widget roots (`.leaflet-control-container`, `.gm-style`, `.mapboxgl-control-container`, `.maplibregl-control-container`, `.grecaptcha-badge`). Add your own with `--exclude "#chat-widget"`. Excluded parts of the page still affect your users, and every report records what was excluded.
 
+## GitHub Action
+
+Scan pages in CI. The action installs the a11ymend CLI from npm (a pinned version), caches Playwright's Chromium, writes a job summary, uploads the JSON report as an artifact and, if you want, comments on the pull request. It never changes your code.
+
+Pin it to a release tag such as `@v0.2.0`. The action then runs the matching npm version.
+
+**A static site, built in the workflow:**
+
+```yaml
+name: Accessibility
+on: pull_request
+
+permissions:
+  contents: read
+  pull-requests: write # only needed for pr-comment
+
+jobs:
+  a11y:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci && npm run build # writes ./dist
+      - uses: professor1911/a11ymend@v0.2.0
+        with:
+          start-command: python3 -m http.server 8080 --directory dist
+          wait-on: http://localhost:8080/
+          urls: http://localhost:8080/
+          crawl: true
+          max-pages: 30
+          pr-comment: true
+```
+
+**A Next.js app, served by its production server** (for Vite, use `npm run preview` and `http://localhost:4173`):
+
+```yaml
+- run: npm ci && npm run build
+- uses: professor1911/a11ymend@v0.2.0
+  with:
+    start-command: npm start -- -p 3000
+    wait-on: http://localhost:3000
+    urls: |
+      http://localhost:3000/
+      http://localhost:3000/pricing
+      http://localhost:3000/contact
+    fail-on: serious
+```
+
+**A deployed site, from its sitemap, every Monday:**
+
+```yaml
+name: Weekly accessibility scan
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+jobs:
+  a11y:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: professor1911/a11ymend@v0.2.0
+        with:
+          sitemap: https://example.com/sitemap.xml
+          max-pages: 100
+          fail-on: critical
+```
+
+| Input                                           | Default                 | Description                                                                                                                       |
+| ----------------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `urls`                                          |                         | Pages to scan, separated by spaces or new lines                                                                                   |
+| `urls-file`                                     |                         | Text file with one URL per line                                                                                                   |
+| `sitemap`                                       |                         | Sitemap or sitemap index URL                                                                                                      |
+| `crawl`, `max-pages`, `max-depth`, `keep-query` | `false`, 20, 3, `false` | Crawl same-origin links from the first URL (see [Scan a whole site](#scan-a-whole-site))                                          |
+| `fail-on`                                       | `serious`               | Fail if any issue is at or above this impact (`minor`, `moderate`, `serious`, `critical`, `none`)                                 |
+| `fail-on-error`                                 | `false`                 | Also fail if any page could not be scanned                                                                                        |
+| `strict`, `exclude`, `ignore-third-party`       |                         | Same as the CLI flags; `exclude` takes one selector per line                                                                      |
+| `headers`                                       |                         | `Name: value` per line, e.g. `Authorization: Basic ${{ secrets.STAGING_AUTH }}`. Masked in logs, sent only to the scanned origins |
+| `start-command`, `wait-on`, `wait-timeout`      | timeout `60` s          | Start a local server in the background and wait until `wait-on` answers                                                           |
+| `working-directory`                             | `.`                     | Folder for `start-command`, `urls-file` and `output`                                                                              |
+| `output`                                        | `a11ymend-report.json`  | Where the JSON report is written                                                                                                  |
+| `artifact-name`                                 | `a11ymend-report`       | Name of the uploaded artifact (report and summary); empty to skip                                                                 |
+| `pr-comment`                                    | `false`                 | Comment on the pull request and update that one comment on later pushes. Needs `pull-requests: write`                             |
+| `version`                                       | this release            | npm version of `a11ymend` to run                                                                                                  |
+
+Outputs: `report-path`, `total`, `critical`, `serious` and `exit-code`.
+
+- The job summary shows counts by impact, the issues to fix first (shared-template issues once, with the pages they're on), pages that could not be scanned, and the disclaimer.
+- Put header values in `secrets.*`: GitHub masks those everywhere. It prints a step's inputs before the action runs, so if you build a value in an earlier step (for example base64 of `user:password`), mask it there with `echo "::add-mask::$value"`.
+- Pull requests from forks get a read-only token, so `pr-comment` can't post there. The job summary and the artifact still work.
+- Tested on `ubuntu-latest`. On macOS and Windows runners it should work, but `start-command` runs in bash.
+- Automated checks find only some accessibility issues. A passing job doesn't mean a site is accessible or compliant.
+
+The action lives in this repository and is used as `professor1911/a11ymend@<tag>`. GitHub Marketplace listings must come from a repository without workflow files, so a Marketplace listing will come later from a separate `a11ymend-action` repository.
+
 ## Library
 
 ```bash
@@ -174,12 +271,13 @@ The CLI writes `schemaVersion: 2`, for one page or many. It is a superset of ver
 | [`@a11ymend/core`](packages/core)     | `scan()`, `scanSite()` and result types                |
 | [`@a11ymend/report`](packages/report) | Report writers: JSON and a Markdown summary            |
 | [`apps/web`](apps/web)                | Hosted web demo (Next.js): try a11ymend in the browser |
+| [`action.yml`](action.yml)            | GitHub Action                                          |
 
 ## Roadmap
 
 - **Next:** AI-suggested fixes for the most common issues (alt text, form labels, contrast, heading order, link text), with your own LLM key (OpenAI, Anthropic, or local via Ollama). Fixes are applied to HTML, JSX and Shopify Liquid, with a diff preview and confirmation.
 - **Custom rules** for gaps axe-core does not cover: `onfocus="blur()"` (hides keyboard focus), `javascript:` links, and broken image paths.
-- **Later:** HTML and PDF reports, an accessibility-statement generator, and a GitHub Action that fails PRs that add new issues.
+- **Later:** HTML and PDF reports, an accessibility-statement generator, and a baseline mode for the GitHub Action that fails only on issues a pull request adds.
 
 ## Contributing
 

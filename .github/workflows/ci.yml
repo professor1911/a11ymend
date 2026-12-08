@@ -78,7 +78,8 @@ jobs:
           test "$code" -eq 1
           node -e "const r=require('./report.json'); if (r.summary.total !== 2) process.exit(1)"
 
-  # The web demo must itself be accessible: scan its own pages with a11ymend and fail on any issue.
+  # The web demo must itself be accessible: scan its own pages with the a11ymend GitHub Action
+  # (this repo's action.yml, running the CLI built from this commit) and fail on any issue.
   web-a11y:
     name: Web demo accessibility check
     runs-on: ubuntu-latest
@@ -97,30 +98,102 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm build
       - run: pnpm build:web
+      # The seed script runs real scans, so it needs Chromium before the action installs it.
+      - run: pnpm exec playwright install --with-deps chromium
       - name: Seed demo results
         run: pnpm --filter @a11ymend/web seed:demo
-      - name: Start the app
-        working-directory: apps/web
+      - name: Admin credentials for the scan
+        id: auth
+        # Mask it here: GitHub prints the next step's inputs before the action can mask them.
         run: |
-          nohup npx next start -p 3000 > "${{ runner.temp }}/web.log" 2>&1 &
-          for i in $(seq 1 30); do curl -sf http://localhost:3000/api/health && exit 0; sleep 1; done
-          cat "${{ runner.temp }}/web.log"; exit 1
+          basic="$(printf admin:%s "$ADMIN_PASSWORD" | base64)"
+          echo "::add-mask::$basic"
+          echo "basic=$basic" >> "$GITHUB_OUTPUT"
       - name: Scan every page (strict, fail on any issue)
-        run: |
-          auth="Authorization: Basic $(printf admin:%s "$ADMIN_PASSWORD" | base64)"
-          for path in / /privacy /scans/demo-done /scans/demo-failed /admin; do
-            echo "::group::$path"
-            node packages/cli/dist/bin.js scan "http://localhost:3000$path" --strict --fail-on minor -H "$auth"
-            echo "::endgroup::"
-          done
+        id: a11y
+        uses: ./
+        with:
+          cli-path: packages/cli/dist/bin.js
+          start-command: npx next start -p 3000
+          wait-on: http://localhost:3000/api/health
+          working-directory: apps/web
+          urls: |
+            http://localhost:3000/
+            http://localhost:3000/privacy
+            http://localhost:3000/scans/demo-done
+            http://localhost:3000/scans/demo-failed
+            http://localhost:3000/admin
+          headers: |
+            Authorization: Basic ${{ steps.auth.outputs.basic }}
+          strict: true
+          fail-on: minor
+          fail-on-error: true
+          artifact-name: web-demo-a11y-report
       - name: Admin requires a password
         run: test "$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/admin)" = "401"
       - name: Server log
         if: failure()
-        run: cat "${{ runner.temp }}/web.log"
+        run: cat "${{ runner.temp }}/a11ymend-server.log"
+
+  # The action on the fixture mini-site: crawl, outputs, and the exit code when issues are found.
+  action-self-test:
+    name: GitHub Action self-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Crawl the fixture site
+        id: crawl
+        uses: ./
+        with:
+          cli-path: packages/cli/dist/bin.js
+          start-command: python3 -m http.server 8080 --bind 127.0.0.1 --directory fixtures/site
+          wait-on: http://127.0.0.1:8080/index.html
+          urls: http://127.0.0.1:8080/index.html
+          crawl: true
+          max-pages: 6
+          fail-on: none
+          artifact-name: fixture-site-report
+      - name: Check the outputs
+        env:
+          REPORT: ${{ steps.crawl.outputs.report-path }}
+          TOTAL: ${{ steps.crawl.outputs.total }}
+          CRITICAL: ${{ steps.crawl.outputs.critical }}
+          SERIOUS: ${{ steps.crawl.outputs.serious }}
+          CODE: ${{ steps.crawl.outputs.exit-code }}
+        run: |
+          set -eu
+          echo "report=$REPORT total=$TOTAL critical=$CRITICAL serious=$SERIOUS exit=$CODE"
+          test "$CODE" = "0"
+          test "$TOTAL" -gt 0 && test "$SERIOUS" -gt 0
+          node -e '
+            const r = require(process.argv[1]);
+            if (r.schemaVersion !== 2 || r.pages.length !== 6) process.exit(1);
+            const shared = r.site.groups.find((g) => g.ruleId === "link-name" && g.selector.includes("icon-search"));
+            if (!shared || shared.pageCount !== r.site.summary.pagesScanned) process.exit(1);
+          ' "$REPORT"
+      - name: Fails when issues are at or above fail-on
+        id: strict
+        continue-on-error: true
+        uses: ./
+        with:
+          cli-path: packages/cli/dist/bin.js
+          urls: http://127.0.0.1:8080/index.html
+          fail-on: serious
+          artifact-name: ""
+      - name: Check that it failed
+        env:
+          OUTCOME: ${{ steps.strict.outcome }}
+          CODE: ${{ steps.strict.outputs.exit-code }}
+        run: test "$OUTCOME" = "failure" && test "$CODE" = "1"
 
   docker:
     name: Docker image builds
