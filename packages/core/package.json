@@ -1,6 +1,6 @@
 {
   "name": "@a11ymend/core",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "Scan web pages for accessibility issues with Playwright and axe-core. Helps find issues; manual testing is still needed.",
   "license": "MIT",
   "type": "module",
