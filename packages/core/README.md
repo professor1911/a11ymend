@@ -9,8 +9,12 @@ npm install @a11ymend/core
 ```
 
 ```ts
-import { scan } from "@a11ymend/core";
-const result = await scan("https://example.com");
+import { scan, scanSite } from "@a11ymend/core";
+
+const result = await scan("https://example.com"); // one page, schemaVersion 1
+
+// Several pages: a list, a sitemap, or a crawl. Issues on many pages are merged in site.groups.
+const site = await scanSite(["https://example.com"], { crawl: true, maxPages: 20 });
 ```
 
 Run `npx playwright install chromium` once before the first scan.

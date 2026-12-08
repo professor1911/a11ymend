@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>{{ORIGIN}}/index.html</loc></url>
+  <url><loc>{{ORIGIN}}/about.html</loc></url>
+  <url><loc>{{ORIGIN}}/contact.html</loc></url>
+  <url><loc>{{ORIGIN}}/products.html?id=1&amp;utm_campaign=x</loc></url>
+  <url><loc>{{ORIGIN}}/private/secret.html</loc></url>
+  <url><loc>{{ORIGIN}}/missing.html</loc></url>
+  <url><loc>https://elsewhere.example/page.html</loc></url>
+</urlset>

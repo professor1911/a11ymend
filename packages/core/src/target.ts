@@ -38,8 +38,11 @@ export function resolveTarget(input: string, cwd: string = process.cwd()): URL {
   throw new ScanError("TARGET_NOT_FOUND", `File not found: ${filePath}`);
 }
 
-/** The part of a URL used for fingerprints: path for web pages, file name for local files. */
-export function pageKey(url: URL): string {
+/**
+ * The part of a URL used for fingerprints: path for web pages, file name for local files.
+ * With `withQuery`, the query string is kept too (for sites where `?p=1` and `?p=2` are different pages).
+ */
+export function pageKey(url: URL, options: { withQuery?: boolean | undefined } = {}): string {
   if (url.protocol === "file:") return basename(decodeURIComponent(url.pathname));
-  return url.pathname || "/";
+  return (url.pathname || "/") + (options.withQuery ? url.search : "");
 }
