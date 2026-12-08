@@ -198,6 +198,7 @@ jobs:
 Outputs: `report-path`, `total`, `critical`, `serious` and `exit-code`.
 
 - The job summary shows counts by impact, the issues to fix first (shared-template issues once, with the pages they're on), pages that could not be scanned, and the disclaimer.
+- Put header values in `secrets.*`: GitHub masks those everywhere. It prints a step's inputs before the action runs, so if you build a value in an earlier step (for example base64 of `user:password`), mask it there with `echo "::add-mask::$value"`.
 - Pull requests from forks get a read-only token, so `pr-comment` can't post there. The job summary and the artifact still work.
 - Tested on `ubuntu-latest`. On macOS and Windows runners it should work, but `start-command` runs in bash.
 - Automated checks find only some accessibility issues. A passing job doesn't mean a site is accessible or compliant.

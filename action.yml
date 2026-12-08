@@ -59,8 +59,10 @@ inputs:
   headers:
     description: >-
       Extra HTTP headers, one "Name: value" per line, e.g. for basic auth. Pass secrets through
-      `secrets.*`. Values (4 characters or longer) are masked in logs, and headers are sent only to
-      the origins you scan.
+      `secrets.*`, which GitHub masks everywhere. GitHub prints a step's inputs before the action
+      runs, so mask any value you build in an earlier step yourself (`echo "::add-mask::$value"`).
+      The action masks values of 4+ characters for its own steps. Headers are sent only to the
+      origins you scan.
     required: false
     default: ""
   start-command:

@@ -106,7 +106,11 @@ jobs:
         run: pnpm --filter @a11ymend/web seed:demo
       - name: Admin credentials for the scan
         id: auth
-        run: echo "basic=$(printf admin:%s "$ADMIN_PASSWORD" | base64)" >> "$GITHUB_OUTPUT"
+        # Mask it here: GitHub prints the next step's inputs before the action can mask them.
+        run: |
+          basic="$(printf admin:%s "$ADMIN_PASSWORD" | base64)"
+          echo "::add-mask::$basic"
+          echo "basic=$basic" >> "$GITHUB_OUTPUT"
       - name: Scan every page (strict, fail on any issue)
         id: a11y
         uses: ./
