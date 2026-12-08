@@ -22,4 +22,3 @@ Served by a local HTTP server in the tests (`serveSite()` in `packages/core/test
 - `index.html` links to pages a crawler must skip: `private/` (disallowed in `robots.txt`), `logout`, `cart/add`, `newsletter/unsubscribe`, a PDF, `mailto:`, a fragment and another origin. It also links to `missing.html` (404) and to `products.html?id=1` and `?id=2` (one page per path, unless `keepQuery`).
 - `blog/` is a chain of links four levels deep, for `maxDepth`.
 - `sitemap.xml` lists pages, including a disallowed one, a missing one and one on another origin. `sitemap-index.xml` points to `sitemap.xml.gz`.
-

@@ -46,24 +46,63 @@ node packages/cli/dist/bin.js scan https://example.com
 ## CLI
 
 ```
-a11ymend scan <url|file> [options]
+a11ymend scan [targets...] [options]
 
-  -o, --output <file>   write the full JSON report to this file
+Pages
+  [targets...]          URLs, hostnames or local HTML files (one or more)
+  --urls <file>         more targets from a text file, one URL per line (# starts a comment)
+  --sitemap <url>       pages from a sitemap.xml or sitemap index (.xml.gz works too)
+  --crawl               follow same-origin links from the start URL (respects robots.txt)
+  --max-pages <n>       most pages to visit when crawling or reading a sitemap (default: 20, at most 200)
+  --max-depth <n>       how many links deep to crawl (default: 3)
+  --concurrency <n>     pages scanned at the same time (default: 2, at most 8)
+  --keep-query          treat ?p=1 and ?p=2 as different pages (default: one page per path)
+
+Rules and scope
   --tags <list>         comma-separated axe-core tags (default: wcag2a,wcag2aa,wcag21a,wcag21aa,wcag22aa)
-  --fail-on <impact>    minor | moderate | serious | critical | none   (default: minor)
   --strict              also run best-practice rules (heading-order, landmarks, …)
   --exclude <selector>  leave matching elements out of the scan (repeatable)
   --ignore-third-party  leave out known third-party widgets (map controls, captcha badges)
-  -H, --header <h>      extra HTTP header, "Name: value" (repeatable), e.g. for basic auth
-  --timeout <ms>        page load timeout (default: 30000)
+
+Output and exit code
+  -o, --output <file>   write the full JSON report to this file
+  --markdown <file>     write a Markdown summary (for CI job summaries and PR comments)
+  --fail-on <impact>    minor | moderate | serious | critical | none   (default: minor)
+  --fail-on-error       exit 2 if any page could not be scanned
   -q, --quiet           only print errors
+
+Requests
+  -H, --header <h>      extra HTTP header, "Name: value" (repeatable), e.g. for basic auth
+  --timeout <ms>        page load timeout per page (default: 30000)
 ```
 
-| Exit code | Meaning                                                                |
-| --------- | ---------------------------------------------------------------------- |
-| `0`       | No issues at or above `--fail-on`                                      |
-| `1`       | Issues found at or above `--fail-on`                                   |
-| `2`       | The scan could not run (bad input, page did not load, browser missing) |
+| Exit code | Meaning                                                                                                     |
+| --------- | ----------------------------------------------------------------------------------------------------------- |
+| `0`       | No issues at or above `--fail-on`                                                                           |
+| `1`       | Issues found at or above `--fail-on`, on any page                                                           |
+| `2`       | The scan could not run: bad input, browser missing, or every page failed (any page, with `--fail-on-error`) |
+
+### Scan a whole site
+
+```bash
+# A few pages
+npx a11ymend scan https://example.com/ https://example.com/pricing https://example.com/contact
+
+# Every page in the sitemap (up to --max-pages)
+npx a11ymend scan --sitemap https://example.com/sitemap.xml --max-pages 50 -o report.json
+
+# Follow links from the home page
+npx a11ymend scan https://example.com --crawl --max-pages 30 --max-depth 2
+```
+
+Each page gets one short line as it finishes. Then issues found on several pages are merged into **site-level groups**. A header or footer from one template shows up once, for example `link-name on 18/20 pages header > a.icon-search`, with "fix it once in the shared template". Groups are sorted by impact, then by the number of pages they affect.
+
+- One page failing (a 404, a timeout) doesn't stop the run. It is listed as failed, and the exit code depends on the pages that were scanned. Use `--fail-on-error` to fail the run instead.
+- Crawling stays on the start URL's origin and follows `robots.txt`. It skips links to files (PDFs, images), sign-in and sign-out pages, and links that change data (add to cart, checkout, delete, remove, unsubscribe). It never submits forms.
+- Pages are compared without their fragment and tracking parameters (`utm_*`, `gclid`, …), and by default only one page per path is scanned, because `/product?id=1` and `/product?id=2` usually share a template. Use `--keep-query` for sites where the query is the page, such as WordPress `?p=123` permalinks.
+- Requests identify themselves as `a11ymend/<version> (+https://github.com/professor1911/a11ymend)`.
+- `--header` values go only to the origins you list (and the sitemap's origin): never to third-party resources, other sites in a sitemap, or a redirect to another site. With headers set, a page on a local address can't load resources from a different local origin (Chromium's Local Network Access rules). Same-origin resources are fine.
+- There's a hard limit of 200 pages per run.
 
 Issues are grouped by rule and fix type, with a breakdown by element pattern, so 12 table rows from one template show as `12× <tr aria-label data-route role tabindex>`. Images without alt text are split into **likely decorative** (spacers, borders, tiny images; fix: `alt=""`) and **needs a description**. This is a heuristic: each issue says why it was classified that way, so check before applying.
 
@@ -89,26 +128,39 @@ for (const issue of result.issues) {
 await writeJsonReport(result, "a11y-report.json");
 ```
 
-To scan many pages, pass your own Playwright browser so it starts only once:
+To scan several pages, use `scanSite()`. It starts the browser once and gives each page its own context:
 
 ```ts
-import { chromium } from "playwright";
-const browser = await chromium.launch();
-for (const url of urls) await scan(url, { browser });
-await browser.close();
+import { scanSite } from "@a11ymend/core";
+import { toMarkdownSummary, writeJsonReport } from "@a11ymend/report";
+
+const site = await scanSite(["https://example.com"], { crawl: true, maxPages: 30 });
+for (const group of site.site.groups) {
+  console.log(group.impact, group.ruleId, `${group.pageCount} pages`, group.selector);
+}
+await writeJsonReport(site, "a11y-report.json");
+console.log(toMarkdownSummary(site));
 ```
 
-### Result format (`schemaVersion: 1`)
+`scanSite()` takes everything `scan()` takes, plus `sitemap`, `crawl`, `maxPages`, `maxDepth`, `concurrency`, `keepQuery` and an `onPage` callback. `scan()` is unchanged and still returns `schemaVersion: 1`.
 
-| Field                                                     | Description                                                                                                                                                                                                                                                     |
-| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `issues[]`                                                | One entry per failing element: `ruleId`, `impact`, `wcag` (e.g. `["1.1.1"]`), `selector`, `html`, `description`, `helpUrl`, `failureSummary`, `fingerprint`, and for images a `fix` hint (`mark-decorative` / `describe-image`, with `suggestion` and `reason`) |
-| `needsReview[]`                                           | Items axe could not decide automatically. A person needs to check these.                                                                                                                                                                                        |
-| `groups[]`                                                | `issues` grouped by rule and fix type: `fixType`, `suggestion`, `count`, `patterns` (element pattern breakdown), `example`, `fingerprints`                                                                                                                      |
-| `summary`                                                 | Counts by impact and by rule (for `issues` only)                                                                                                                                                                                                                |
-| `config`                                                  | Tags, include/exclude selectors, `strict` and `ignoreThirdParty`, so a report shows exactly what was checked                                                                                                                                                    |
-| `fingerprint`                                             | Stable hash of rule, selector and page path. It is the same on staging and production, so scans can be compared.                                                                                                                                                |
-| `tool`, `target`, `scannedAt`, `durationMs`, `disclaimer` | Metadata                                                                                                                                                                                                                                                        |
+### Result format
+
+The CLI writes `schemaVersion: 2`, for one page or many. It is a superset of version 1: every v1 field is still there and means the same thing, now counted over all scanned pages. Code that reads `summary.total`, `issues` or `groups` keeps working.
+
+| Field                                                     | Description                                                                                                                                                                                                                                                                                                |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `issues[]`                                                | One entry per failing element: `ruleId`, `impact`, `wcag` (e.g. `["1.1.1"]`), `selector`, `html`, `description`, `helpUrl`, `failureSummary`, `fingerprint`, and for images a `fix` hint (`mark-decorative` / `describe-image`, with `suggestion` and `reason`). In v2, `page` is the URL it was found on. |
+| `needsReview[]`                                           | Items axe could not decide automatically. A person needs to check these.                                                                                                                                                                                                                                   |
+| `groups[]`                                                | `issues` grouped by rule and fix type: `fixType`, `suggestion`, `count`, `patterns` (element pattern breakdown), `example`, `fingerprints`                                                                                                                                                                 |
+| `summary`                                                 | Counts by impact and by rule (for `issues` only)                                                                                                                                                                                                                                                           |
+| `config`                                                  | Tags, include/exclude selectors, `strict` and `ignoreThirdParty`, so a report shows exactly what was checked                                                                                                                                                                                               |
+| `fingerprint`                                             | Stable hash of rule, selector and page path. It is the same on staging and production, so scans can be compared.                                                                                                                                                                                           |
+| `pages[]` (v2)                                            | One entry per page: `url`, `status` (`scanned` / `failed` / `skipped`), `depth`, `foundOn`, its own `summary`, `issues`, `groups` and `needsReview`, and `error` or `skippedReason`                                                                                                                        |
+| `site.groups[]` (v2)                                      | The same issue (rule, fix type, selector, element pattern) across pages: `pageCount`, `pages`, `selector`, `pattern`, `example`, `fingerprints`. Sorted by impact, then pages affected.                                                                                                                    |
+| `site.summary` (v2)                                       | Totals by impact and rule, plus `pagesScanned`, `pagesFailed`, `pagesSkipped` and `needsReview`                                                                                                                                                                                                            |
+| `site.discovery`, `site.notes` (v2)                       | How pages were found (targets, sitemap, crawl limits) and anything worth knowing, such as "Stopped at 20 pages"                                                                                                                                                                                            |
+| `tool`, `target`, `scannedAt`, `durationMs`, `disclaimer` | Metadata                                                                                                                                                                                                                                                                                                   |
 
 ## Web demo
 
@@ -119,15 +171,15 @@ await browser.close();
 | Package                               | Description                                            |
 | ------------------------------------- | ------------------------------------------------------ |
 | [`a11ymend`](packages/cli)            | CLI                                                    |
-| [`@a11ymend/core`](packages/core)     | `scan()` and result types                              |
-| [`@a11ymend/report`](packages/report) | Report writers (JSON now)                              |
+| [`@a11ymend/core`](packages/core)     | `scan()`, `scanSite()` and result types                |
+| [`@a11ymend/report`](packages/report) | Report writers: JSON and a Markdown summary            |
 | [`apps/web`](apps/web)                | Hosted web demo (Next.js): try a11ymend in the browser |
 
 ## Roadmap
 
-- **v0.2:** AI-suggested fixes for the most common issues (alt text, form labels, contrast, heading order, link text), with your own LLM key (OpenAI, Anthropic, or local via Ollama). Fixes are applied to HTML, JSX and Shopify Liquid, with a diff preview and confirmation.
+- **Next:** AI-suggested fixes for the most common issues (alt text, form labels, contrast, heading order, link text), with your own LLM key (OpenAI, Anthropic, or local via Ollama). Fixes are applied to HTML, JSX and Shopify Liquid, with a diff preview and confirmation.
 - **Custom rules** for gaps axe-core does not cover: `onfocus="blur()"` (hides keyboard focus), `javascript:` links, and broken image paths.
-- **v0.3:** HTML and PDF reports, an accessibility-statement generator, and a GitHub Action that fails PRs that add new issues.
+- **Later:** HTML and PDF reports, an accessibility-statement generator, and a GitHub Action that fails PRs that add new issues.
 
 ## Contributing
 
