@@ -15,7 +15,7 @@ export async function initSentry(): Promise<void> {
   });
 }
 
-export type ErrorStep = "queue" | "launch" | "navigate" | "axe-run" | "report";
+export type ErrorStep = "queue" | "launch" | "discover" | "navigate" | "axe-run" | "report";
 
 export async function captureScanError(
   err: unknown,

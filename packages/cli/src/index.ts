@@ -1,7 +1,7 @@
 import { realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-export { formatSummary } from "./format";
+export { formatPageLine, formatSiteSummary, formatSummary } from "./format";
 export type { RunIO } from "./run";
 export { EXIT_ERROR, EXIT_ISSUES, EXIT_OK, hasIssuesAtOrAbove, run } from "./run";
 

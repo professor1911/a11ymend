@@ -27,7 +27,10 @@ export interface ScanOptions {
    * widgets; this only narrows the scan to code you control. @default false
    */
   ignoreThirdParty?: boolean;
-  /** Extra HTTP headers sent with every request of the scan, e.g. { Authorization: "Basic …" }. */
+  /**
+   * Extra HTTP headers, e.g. { Authorization: "Basic …" }. They are sent only to the target's own
+   * origin: never to third-party resources, and never to a redirect that leaves that origin.
+   */
   headers?: Record<string, string>;
   /** Stops the scan (rejects with a ScanError of code "ABORTED"). Use it for an overall time limit. */
   signal?: AbortSignal;
@@ -63,6 +66,8 @@ export interface Issue {
   /** HTML snippet of the element. */
   html: string;
   failureSummary: string;
+  /** The page the issue was found on. Set in multi-page results (schemaVersion 2). */
+  page?: string;
   /** How this issue should probably be fixed, when a11ymend can tell (e.g. decorative vs. content images). */
   fix?: FixHint;
 }
@@ -149,10 +154,16 @@ export type ScanErrorCode =
   | "BROWSER_NOT_INSTALLED"
   | "NAVIGATION_FAILED"
   | "SCAN_FAILED"
-  | "ABORTED";
+  | "ABORTED"
+  /** A multi-page option is out of range, e.g. maxPages above 200. */
+  | "INVALID_OPTION"
+  /** The sitemap could not be read. */
+  | "SITEMAP_FAILED"
+  /** A multi-page run ended without scanning any page. */
+  | "NO_PAGES";
 
 /** Where a scan was when it failed. Useful for error tracking. */
-export type ScanStep = "launch" | "navigate" | "axe-run";
+export type ScanStep = "launch" | "discover" | "navigate" | "axe-run";
 
 export class ScanError extends Error {
   readonly code: ScanErrorCode;
@@ -164,4 +175,115 @@ export class ScanError extends Error {
     this.code = code;
     this.step = options?.step;
   }
+}
+
+/** Options for scanSite(): everything scan() takes, plus how to find the pages. */
+export interface SiteScanOptions extends ScanOptions {
+  /** URL of a sitemap.xml (or sitemap index, or .xml.gz) to read pages from. */
+  sitemap?: string;
+  /** Follow same-origin links from the start pages. @default false */
+  crawl?: boolean;
+  /**
+   * Most pages to visit when pages are discovered (crawl or sitemap), counting the start pages.
+   * @default 20. Never more than 200 (MAX_PAGES_LIMIT), however pages are given.
+   */
+  maxPages?: number;
+  /** How many links deep to crawl from a start page (start page = 0). @default 3 */
+  maxDepth?: number;
+  /** Pages scanned at the same time, each in its own browser context. @default 2, at most 8 */
+  concurrency?: number;
+  /**
+   * Treat URLs that differ only in their query string as different pages (e.g. WordPress `?p=123`).
+   * By default discovered pages are scanned once per path. @default false
+   */
+  keepQuery?: boolean;
+  /** Called as each page finishes (scanned, failed or skipped). */
+  onPage?: (page: PageResult) => void;
+}
+
+export type PageStatus = "scanned" | "failed" | "skipped";
+
+/** One page of a multi-page run. */
+export interface PageResult {
+  /** The URL that was requested (or the input as given, if it was not a valid target). */
+  url: string;
+  /** Where the browser ended up, if it was redirected. */
+  finalUrl?: string;
+  status: PageStatus;
+  /** 0 for start pages and sitemap pages, n for pages found n links away. */
+  depth: number;
+  /** The page whose link led here (crawl only). */
+  foundOn?: string;
+  durationMs: number;
+  /** Counts for this page's `issues`. All zero unless status is "scanned". */
+  summary: ScanSummary;
+  issues: Issue[];
+  groups: IssueGroup[];
+  needsReview: Issue[];
+  /** Why the page could not be scanned (status "failed"). */
+  error?: { code: ScanErrorCode; step?: ScanStep; message: string };
+  /** Why the page was not scanned (status "skipped"), e.g. "not an HTML page". */
+  skippedReason?: string;
+}
+
+/**
+ * The same issue (rule, fix type, selector and element shape) on one or more pages. Shared
+ * templates such as a header or footer show up as one group on many pages: fix it once.
+ */
+export interface SiteIssueGroup {
+  /** Stable hash of ruleId + fixType + selector + element pattern. */
+  key: string;
+  ruleId: string;
+  fixType: string;
+  suggestion?: string;
+  impact: Impact;
+  wcag: string[];
+  description: string;
+  helpUrl: string;
+  selector: string;
+  /** Element pattern, see IssueGroup.patterns. */
+  pattern: string;
+  example: { html: string; reason?: string };
+  /** Number of pages with this issue. */
+  pageCount: number;
+  /** URLs of those pages, in scan order. */
+  pages: string[];
+  /** Fingerprints of all issues in this group (one per page). */
+  fingerprints: string[];
+}
+
+export interface SiteSummary extends ScanSummary {
+  pagesScanned: number;
+  pagesFailed: number;
+  pagesSkipped: number;
+  /** Items across all pages that need a person to check them. */
+  needsReview: number;
+}
+
+export interface SiteInfo {
+  summary: SiteSummary;
+  /** Most severe first, then by number of pages affected. */
+  groups: SiteIssueGroup[];
+  /** How the pages were found. */
+  discovery: {
+    targets: string[];
+    sitemap?: string;
+    crawl: boolean;
+    maxPages: number;
+    maxDepth: number;
+    keepQuery: boolean;
+    concurrency: number;
+  };
+  /** Things worth knowing about the run, e.g. "Stopped at 20 pages (maxPages)". */
+  notes: string[];
+}
+
+/**
+ * Result of scanSite(). Every schemaVersion 1 field is still here and still means the same thing,
+ * now counted over all scanned pages (each issue has a `page`). `pages` and `site` are new.
+ */
+export interface SiteScanResult extends Omit<ScanResult, "schemaVersion"> {
+  schemaVersion: 2;
+  pages: PageResult[];
+  site: SiteInfo;
 }

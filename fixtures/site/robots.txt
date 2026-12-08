@@ -1,0 +1,5 @@
+# Mini site robots.txt
+User-agent: *
+Disallow: /private/
+
+Sitemap: /sitemap.xml
