@@ -1,0 +1,399 @@
+name: a11ymend accessibility scan
+description: >-
+  Helps find and fix accessibility issues: scans pages with axe-core (a list, a sitemap or a crawl),
+  writes a job summary and uploads a JSON report. Automated checks catch only part of WCAG.
+author: professor1911
+branding:
+  icon: eye
+  color: green
+
+inputs:
+  urls:
+    description: Pages to scan, separated by spaces or new lines.
+    required: false
+    default: ""
+  urls-file:
+    description: Text file with one URL per line (`#` starts a comment), relative to working-directory.
+    required: false
+    default: ""
+  sitemap:
+    description: URL of a sitemap.xml or sitemap index to read pages from.
+    required: false
+    default: ""
+  crawl:
+    description: Follow same-origin links from the first URL (respects robots.txt). `true` or `false`.
+    required: false
+    default: "false"
+  max-pages:
+    description: Most pages to visit when crawling or reading a sitemap (CLI default 20, at most 200).
+    required: false
+    default: ""
+  max-depth:
+    description: How many links deep to crawl (CLI default 3).
+    required: false
+    default: ""
+  keep-query:
+    description: Treat URLs that differ only in the query string as different pages. `true` or `false`.
+    required: false
+    default: "false"
+  fail-on:
+    description: Fail if any issue is at or above this impact. minor | moderate | serious | critical | none.
+    required: false
+    default: serious
+  fail-on-error:
+    description: Fail if any page could not be scanned (by default only when every page failed). `true` or `false`.
+    required: false
+    default: "false"
+  strict:
+    description: Also run axe-core best-practice rules. `true` or `false`.
+    required: false
+    default: "false"
+  exclude:
+    description: CSS selectors to leave out of the scan, one per line.
+    required: false
+    default: ""
+  ignore-third-party:
+    description: Leave out known third-party widgets (map controls, captcha badges). `true` or `false`.
+    required: false
+    default: "false"
+  headers:
+    description: >-
+      Extra HTTP headers, one "Name: value" per line, e.g. for basic auth. Pass secrets through
+      `secrets.*`. Values (4 characters or longer) are masked in logs, and headers are sent only to
+      the origins you scan.
+    required: false
+    default: ""
+  start-command:
+    description: Command that starts a local server before the scan, e.g. `npm run preview`. Runs in the background.
+    required: false
+    default: ""
+  wait-on:
+    description: URL to wait for before scanning (needed with start-command), e.g. http://localhost:4173.
+    required: false
+    default: ""
+  wait-timeout:
+    description: Seconds to wait for wait-on to answer.
+    required: false
+    default: "60"
+  working-directory:
+    description: Folder for start-command, urls-file and output.
+    required: false
+    default: "."
+  output:
+    description: Path of the JSON report, relative to working-directory.
+    required: false
+    default: a11ymend-report.json
+  artifact-name:
+    description: Name of the uploaded report artifact. Empty to skip the upload.
+    required: false
+    default: a11ymend-report
+  pr-comment:
+    description: >-
+      On pull requests, post the summary as a comment and update that same comment on later runs.
+      Needs `permissions: pull-requests: write`. `true` or `false`.
+    required: false
+    default: "false"
+  github-token:
+    description: Token for the pull request comment.
+    required: false
+    default: ${{ github.token }}
+  version:
+    description: >-
+      Version of the a11ymend npm package to run. Empty means the version that matches this
+      action's release.
+    required: false
+    default: ""
+  cli-path:
+    description: For testing this action itself only. Path to a built a11ymend CLI (bin.js); skips the npm install.
+    required: false
+    default: ""
+
+outputs:
+  report-path:
+    description: Absolute path of the JSON report.
+    value: ${{ steps.scan.outputs.report-path }}
+  total:
+    description: Number of issues found on all pages.
+    value: ${{ steps.scan.outputs.total }}
+  critical:
+    description: Number of critical issues.
+    value: ${{ steps.scan.outputs.critical }}
+  serious:
+    description: Number of serious issues.
+    value: ${{ steps.scan.outputs.serious }}
+  exit-code:
+    description: The CLI's exit code (0 no issues at or above fail-on, 1 issues found, 2 the scan could not run).
+    value: ${{ steps.scan.outputs.exit-code }}
+
+runs:
+  using: composite
+  steps:
+    # Every input reaches the scripts through env, never pasted into the script text,
+    # so a value can't inject shell code.
+    - name: Check inputs and mask header values
+      id: setup
+      shell: bash
+      env:
+        IN_HEADERS: ${{ inputs.headers }}
+        IN_VERSION: ${{ inputs.version }}
+        IN_CLI_PATH: ${{ inputs.cli-path }}
+        IN_FAIL_ON: ${{ inputs.fail-on }}
+        IN_START: ${{ inputs.start-command }}
+        IN_WAIT_ON: ${{ inputs.wait-on }}
+        IN_WAIT_TIMEOUT: ${{ inputs.wait-timeout }}
+        IN_FLAGS: >-
+          crawl=${{ inputs.crawl }} keep-query=${{ inputs.keep-query }} fail-on-error=${{ inputs.fail-on-error }}
+          strict=${{ inputs.strict }} ignore-third-party=${{ inputs.ignore-third-party }} pr-comment=${{ inputs.pr-comment }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        set -euo pipefail
+        # Mask header values first, before anything can print them.
+        while IFS= read -r line; do
+          [ -z "${line//[[:space:]]/}" ] && continue
+          value="${line#*:}"
+          value="$(printf '%s' "$value" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+          # Values under 4 characters are not masked: masking "1" would hide every 1 in the log.
+          if [ "${#value}" -ge 4 ]; then
+            echo "::add-mask::$value"
+            for word in $value; do
+              if [ "${#word}" -ge 6 ] && [ "$word" != "$value" ]; then echo "::add-mask::$word"; fi
+            done
+          fi
+        done <<< "$IN_HEADERS"
+
+        for flag in $IN_FLAGS; do
+          case "${flag#*=}" in
+            true | false) ;;
+            *) echo "::error::${flag%%=*} must be true or false, not '${flag#*=}'"; exit 1 ;;
+          esac
+        done
+        case "$IN_FAIL_ON" in
+          minor | moderate | serious | critical | none) ;;
+          *) echo "::error::fail-on must be minor, moderate, serious, critical or none"; exit 1 ;;
+        esac
+        if [ -n "$IN_START" ] && [ -z "$IN_WAIT_ON" ]; then
+          echo "::error::start-command needs wait-on (the URL to wait for)"; exit 1
+        fi
+        if ! [[ "$IN_WAIT_TIMEOUT" =~ ^[0-9]+$ ]]; then
+          echo "::error::wait-timeout must be a number of seconds"; exit 1
+        fi
+
+        if [ -n "$IN_CLI_PATH" ]; then
+          echo "mode=local" >> "$GITHUB_OUTPUT"
+        else
+          version="$IN_VERSION"
+          if [ -z "$version" ]; then
+            version="$(node -p 'require(process.argv[1]).version' "$ACTION_PATH/packages/cli/package.json")"
+          fi
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.+-][0-9A-Za-z.+-]*)?$ ]]; then
+            echo "::error::version must be an exact npm version like 0.2.0, not '$version'"; exit 1
+          fi
+          echo "mode=npm" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Install a11ymend
+      id: install
+      shell: bash
+      env:
+        MODE: ${{ steps.setup.outputs.mode }}
+        VERSION: ${{ steps.setup.outputs.version }}
+        IN_CLI_PATH: ${{ inputs.cli-path }}
+      run: |
+        set -euo pipefail
+        if [ "$MODE" = "local" ]; then
+          cli="$(realpath "$IN_CLI_PATH")"
+          [ -f "$cli" ] || { echo "::error::cli-path not found: $IN_CLI_PATH"; exit 1; }
+          from="$(dirname "$cli")"
+        else
+          prefix="$RUNNER_TEMP/a11ymend-cli"
+          mkdir -p "$prefix"
+          # Installed in its own folder, so the project's package.json and lockfile are not touched.
+          npm install --prefix "$prefix" --no-save --no-package-lock --no-audit --no-fund "a11ymend@$VERSION"
+          cli="$prefix/node_modules/a11ymend/dist/bin.js"
+          from="$prefix"
+        fi
+        pw_dir="$(node -p 'require("node:path").dirname(require.resolve("playwright/package.json", { paths: [process.argv[1], process.env.GITHUB_WORKSPACE || "."] }))' "$from")"
+        pw_version="$(node -p 'require(process.argv[1]).version' "$pw_dir/package.json")"
+        case "$RUNNER_OS" in
+          macOS) cache="$HOME/Library/Caches/ms-playwright" ;;
+          Windows) cache="$LOCALAPPDATA/ms-playwright" ;;
+          *) cache="$HOME/.cache/ms-playwright" ;;
+        esac
+        {
+          echo "cli=$cli"
+          echo "pw-dir=$pw_dir"
+          echo "pw-version=$pw_version"
+          echo "pw-cache=$cache"
+        } >> "$GITHUB_OUTPUT"
+        echo "a11ymend $(node "$cli" --version), Playwright $pw_version"
+
+    - name: Cache Playwright Chromium
+      id: pw-cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.install.outputs.pw-cache }}
+        key: a11ymend-playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.install.outputs.pw-version }}
+
+    - name: Install Chromium
+      shell: bash
+      env:
+        PW_DIR: ${{ steps.install.outputs.pw-dir }}
+        CACHE_HIT: ${{ steps.pw-cache.outputs.cache-hit }}
+      run: |
+        set -euo pipefail
+        if [ "$RUNNER_OS" = "Linux" ]; then
+          if [ "$CACHE_HIT" = "true" ]; then
+            node "$PW_DIR/cli.js" install-deps chromium
+          else
+            node "$PW_DIR/cli.js" install --with-deps chromium
+          fi
+        elif [ "$CACHE_HIT" != "true" ]; then
+          node "$PW_DIR/cli.js" install chromium
+        fi
+
+    - name: Start the server
+      if: inputs.start-command != ''
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        START_COMMAND: ${{ inputs.start-command }}
+        WAIT_ON: ${{ inputs.wait-on }}
+        WAIT_TIMEOUT: ${{ inputs.wait-timeout }}
+      run: |
+        set -uo pipefail
+        log="$RUNNER_TEMP/a11ymend-server.log"
+        nohup bash -c "$START_COMMAND" > "$log" 2>&1 &
+        echo "Started: $START_COMMAND (log: $log)"
+        deadline=$(( $(date +%s) + WAIT_TIMEOUT ))
+        while [ "$(date +%s)" -lt "$deadline" ]; do
+          code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$WAIT_ON" || true)"
+          if [ "$code" != "000" ] && [ "$code" -lt 500 ]; then
+            echo "$WAIT_ON answered with HTTP $code"
+            exit 0
+          fi
+          sleep 1
+        done
+        echo "::error::$WAIT_ON did not answer within $WAIT_TIMEOUT s. Server log:"
+        cat "$log"
+        exit 1
+
+    - name: Scan
+      id: scan
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        CLI: ${{ steps.install.outputs.cli }}
+        IN_URLS: ${{ inputs.urls }}
+        IN_URLS_FILE: ${{ inputs.urls-file }}
+        IN_SITEMAP: ${{ inputs.sitemap }}
+        IN_CRAWL: ${{ inputs.crawl }}
+        IN_MAX_PAGES: ${{ inputs.max-pages }}
+        IN_MAX_DEPTH: ${{ inputs.max-depth }}
+        IN_KEEP_QUERY: ${{ inputs.keep-query }}
+        IN_FAIL_ON: ${{ inputs.fail-on }}
+        IN_FAIL_ON_ERROR: ${{ inputs.fail-on-error }}
+        IN_STRICT: ${{ inputs.strict }}
+        IN_EXCLUDE: ${{ inputs.exclude }}
+        IN_IGNORE_THIRD_PARTY: ${{ inputs.ignore-third-party }}
+        IN_HEADERS: ${{ inputs.headers }}
+        IN_OUTPUT: ${{ inputs.output }}
+      run: |
+        set -uo pipefail
+        args=(scan)
+        for url in $IN_URLS; do args+=("$url"); done
+        [ -n "$IN_URLS_FILE" ] && args+=(--urls "$IN_URLS_FILE")
+        [ -n "$IN_SITEMAP" ] && args+=(--sitemap "$IN_SITEMAP")
+        [ "$IN_CRAWL" = "true" ] && args+=(--crawl)
+        [ -n "$IN_MAX_PAGES" ] && args+=(--max-pages "$IN_MAX_PAGES")
+        [ -n "$IN_MAX_DEPTH" ] && args+=(--max-depth "$IN_MAX_DEPTH")
+        [ "$IN_KEEP_QUERY" = "true" ] && args+=(--keep-query)
+        [ "$IN_FAIL_ON_ERROR" = "true" ] && args+=(--fail-on-error)
+        [ "$IN_STRICT" = "true" ] && args+=(--strict)
+        [ "$IN_IGNORE_THIRD_PARTY" = "true" ] && args+=(--ignore-third-party)
+        while IFS= read -r line; do
+          line="$(printf '%s' "$line" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+          [ -n "$line" ] && args+=(--exclude "$line")
+        done <<< "$IN_EXCLUDE"
+        while IFS= read -r line; do
+          [ -n "${line//[[:space:]]/}" ] && args+=(-H "$line")
+        done <<< "$IN_HEADERS"
+        report="$(realpath -m "$IN_OUTPUT")"
+        summary="$RUNNER_TEMP/a11ymend-summary.md"
+        rm -f "$report" "$summary"
+        args+=(--fail-on "$IN_FAIL_ON" --output "$report" --markdown "$summary")
+
+        node "$CLI" "${args[@]}"
+        code=$?
+
+        [ -f "$summary" ] && cat "$summary" >> "$GITHUB_STEP_SUMMARY"
+        {
+          echo "exit-code=$code"
+          echo "summary-path=$summary"
+          if [ -f "$report" ]; then
+            echo "report-path=$report"
+            node -e '
+              const r = require(process.argv[1]);
+              console.log(`total=${r.summary.total}`);
+              console.log(`critical=${r.summary.byImpact.critical}`);
+              console.log(`serious=${r.summary.byImpact.serious}`);
+            ' "$report"
+          fi
+        } >> "$GITHUB_OUTPUT"
+        exit 0
+
+    - name: Upload the report
+      if: always() && inputs.artifact-name != '' && steps.scan.outputs.report-path != ''
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: |
+          ${{ steps.scan.outputs.report-path }}
+          ${{ steps.scan.outputs.summary-path }}
+        if-no-files-found: warn
+
+    - name: Comment on the pull request
+      if: >-
+        always() && inputs.pr-comment == 'true' && steps.scan.outputs.summary-path != '' &&
+        (github.event_name == 'pull_request' || github.event_name == 'pull_request_target')
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        REPO: ${{ github.repository }}
+        PR: ${{ github.event.pull_request.number }}
+        SUMMARY: ${{ steps.scan.outputs.summary-path }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        set -uo pipefail
+        marker="<!-- a11ymend-report -->"
+        body="$RUNNER_TEMP/a11ymend-comment.md"
+        if [ -f "$SUMMARY" ]; then
+          { echo "$marker"; cat "$SUMMARY"; echo; echo "[Full report and logs]($RUN_URL)"; } > "$body"
+        else
+          { echo "$marker"; echo "a11ymend could not produce a summary. See the [run logs]($RUN_URL)."; } > "$body"
+        fi
+        # Update this action's earlier comment instead of adding a new one on every push.
+        id="$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
+          --jq ".[] | select(.user.type == \"Bot\" and (.body | startswith(\"$marker\"))) | .id" 2>/dev/null | head -n 1)"
+        if [ -n "$id" ]; then
+          gh api -X PATCH "repos/$REPO/issues/comments/$id" -F "body=@$body" > /dev/null \
+            && echo "Updated comment $id" \
+            || echo "::warning::Could not update the pull request comment. Does the job have pull-requests: write?"
+        else
+          gh api -X POST "repos/$REPO/issues/$PR/comments" -F "body=@$body" > /dev/null \
+            && echo "Posted a comment" \
+            || echo "::warning::Could not comment on the pull request. Does the job have pull-requests: write? Pull requests from forks get a read-only token."
+        fi
+
+    - name: Result
+      if: always() && steps.scan.outputs.exit-code != ''
+      shell: bash
+      env:
+        CODE: ${{ steps.scan.outputs.exit-code }}
+        FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        case "$CODE" in
+          0) echo "No issues at or above '$FAIL_ON'. Automated checks catch only part of WCAG: test manually too." ;;
+          1) echo "::error::a11ymend found issues at or above '$FAIL_ON'. See the job summary and the report artifact."; exit 1 ;;
+          *) echo "::error::a11ymend could not complete the scan (exit $CODE). See the log above."; exit "$CODE" ;;
+        esac
