@@ -1,9 +1,10 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { stripVTControlCharacters as plain } from "node:util";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { type SiteServer, serveSite } from "../../core/test/helpers";
 import { EXIT_ERROR, EXIT_ISSUES, EXIT_OK, isDirectRun, run } from "../src/index";
 
 const fixture = (name: string) => fileURLToPath(new URL(`../../../fixtures/${name}`, import.meta.url));
@@ -42,8 +43,12 @@ describe("a11ymend scan", () => {
     const { code } = await cli("scan", fixture("unlabelled-input.html"), "--output", out);
     expect(code).toBe(EXIT_ISSUES);
     const json = JSON.parse(await readFile(out, "utf8"));
-    expect(json.schemaVersion).toBe(1);
+    // v2 for every run; the v1 fields are still there and mean the same thing.
+    expect(json.schemaVersion).toBe(2);
+    expect(json.summary.total).toBe(1);
     expect(json.issues[0].ruleId).toBe("label");
+    expect(json.pages).toHaveLength(1);
+    expect(json.site.groups[0].ruleId).toBe("label");
     expect(json.disclaimer).toMatch(/manual testing/);
   });
 
@@ -154,5 +159,82 @@ describe("a11ymend scan --header", () => {
   it("accepts repeated headers", async () => {
     const { code } = await cli("scan", fixture("clean.html"), "-H", "X-A: 1", "-H", "Authorization: Basic eDp5");
     expect(code).toBe(EXIT_OK);
+  });
+});
+
+describe("a11ymend scan: several pages", () => {
+  let site: SiteServer;
+  beforeAll(async () => {
+    site = await serveSite();
+  });
+  afterAll(async () => {
+    await site?.close();
+  });
+
+  it("scans several targets, prints a line per page and site-level groups", async () => {
+    const { code, stdout } = await cli("scan", `${site.origin}/index.html`, `${site.origin}/about.html`);
+    expect(code).toBe(EXIT_ISSUES);
+    expect(stdout).toMatch(/✗ \/index\.html {2}\d+ issues/);
+    expect(stdout).toMatch(/✗ \/about\.html/);
+    // The logo link and the search icon link in the shared header: one item, both pages.
+    expect(stdout).toMatch(/link-name {2}2 elements on 2\/2 pages/);
+    expect(stdout).toMatch(/Same 2 elements on every page: fix once in the shared template\.\n.*icon-search/);
+    expect(stdout).not.toMatch(/on \d+\/\d+ page(?!s)/);
+    expect(stdout).toContain("Same element on every page: fix once in the shared template.");
+    expect(stdout).toContain("manual testing");
+  });
+
+  it("--urls reads a list with comments; one broken page doesn't fail the run", async () => {
+    dir = await mkdtemp(join(tmpdir(), "a11ymend-cli-"));
+    const list = join(dir, "urls.txt");
+    await writeFile(
+      list,
+      `# pages
+${site.origin}/about.html
+${site.origin}/missing.html  # broken
+`,
+    );
+    const out = join(dir, "r.json");
+    const { code, stdout } = await cli("scan", "--urls", list, "-o", out, "--fail-on", "none");
+    expect(code).toBe(EXIT_OK);
+    expect(stdout).toMatch(/! \/missing\.html {2}failed: .*404/);
+    expect(stdout).toContain("1 page could not be scanned");
+    const json = JSON.parse(await readFile(out, "utf8"));
+    expect(json.site.summary).toMatchObject({ pagesScanned: 1, pagesFailed: 1 });
+
+    const strict = await cli("scan", "--urls", list, "--fail-on", "none", "--fail-on-error");
+    expect(strict.code).toBe(EXIT_ERROR);
+    expect(strict.stderr).toContain("--fail-on-error");
+  });
+
+  it("exits 2 only when every page failed", async () => {
+    const { code, stderr } = await cli("scan", `${site.origin}/missing.html`, `${site.origin}/gone.html`);
+    expect(code).toBe(EXIT_ERROR);
+    expect(stderr).toContain("NO_PAGES");
+  });
+
+  it("--crawl with --max-pages, and --markdown writes a summary", async () => {
+    dir = await mkdtemp(join(tmpdir(), "a11ymend-cli-"));
+    const md = join(dir, "summary.md");
+    const { stdout } = await cli("scan", `${site.origin}/index.html`, "--crawl", "--max-pages", "4", "--markdown", md);
+    expect(stdout).toContain("crawling from");
+    expect(stdout).toMatch(/checked 4 pages/);
+    const text = await readFile(md, "utf8");
+    expect(text).toContain("## a11ymend accessibility report");
+    expect(text).toContain("### Fix these first");
+    expect(text).toMatch(/\| serious \| \[link-name\]\(https:\/\/dequeuniversity\.com/);
+    expect(text).toContain("does not certify compliance");
+  });
+
+  it("--sitemap reads pages from a sitemap", async () => {
+    const { stdout } = await cli("scan", "--sitemap", `${site.origin}/sitemap.xml`, "--max-pages", "2");
+    expect(stdout).toContain("reading the sitemap");
+    expect(stdout).toMatch(/checked 2 pages/);
+  });
+
+  it("rejects out-of-range multi-page options", async () => {
+    expect((await cli("scan", site.origin, "--crawl", "--max-pages", "201")).code).toBe(EXIT_ERROR);
+    expect((await cli("scan", site.origin, "--crawl", "--concurrency", "0")).code).toBe(EXIT_ERROR);
+    expect((await cli("scan", "--urls", "no-such-list.txt")).code).toBe(EXIT_ERROR);
   });
 });
