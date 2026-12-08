@@ -1,6 +1,6 @@
 {
   "name": "a11ymend",
-  "version": "0.3.0",
+  "version": "0.2.0",
   "description": "CLI that helps find and fix website accessibility issues. Automated tools catch only part of WCAG issues; manual testing is still needed.",
   "license": "MIT",
   "type": "module",
