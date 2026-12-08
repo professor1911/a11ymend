@@ -261,6 +261,7 @@ runs:
         WAIT_ON: ${{ inputs.wait-on }}
         WAIT_TIMEOUT: ${{ inputs.wait-timeout }}
       run: |
+        set +e
         set -uo pipefail
         log="$RUNNER_TEMP/a11ymend-server.log"
         nohup bash -c "$START_COMMAND" > "$log" 2>&1 &
@@ -299,6 +300,8 @@ runs:
         IN_HEADERS: ${{ inputs.headers }}
         IN_OUTPUT: ${{ inputs.output }}
       run: |
+        # GitHub runs this with bash -e: turn it off so the CLI's exit code is recorded, not fatal.
+        set +e
         set -uo pipefail
         args=(scan)
         for url in $IN_URLS; do args+=("$url"); done
@@ -364,6 +367,7 @@ runs:
         SUMMARY: ${{ steps.scan.outputs.summary-path }}
         RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       run: |
+        set +e
         set -uo pipefail
         marker="<!-- a11ymend-report -->"
         body="$RUNNER_TEMP/a11ymend-comment.md"

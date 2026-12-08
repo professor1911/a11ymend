@@ -100,6 +100,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm build:web
+      # The seed script runs real scans, so it needs Chromium before the action installs it.
+      - run: pnpm exec playwright install --with-deps chromium
       - name: Seed demo results
         run: pnpm --filter @a11ymend/web seed:demo
       - name: Admin credentials for the scan
