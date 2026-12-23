@@ -1,8 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 
 export type AdminAuthResult =
-  | { ok: true }
-  | { ok: false; status: 401 | 403 | 404; body: string; headers?: Record<string, string> };
+  { ok: true } | { ok: false; status: 401 | 403 | 404; body: string; headers?: Record<string, string> };
 
 /**
  * HTTP Basic Auth for /admin. Any user name; the password must equal ADMIN_PASSWORD.
